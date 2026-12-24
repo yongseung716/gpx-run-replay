@@ -1771,7 +1771,7 @@ html, body {
       const u = baseAsUtc - exif.offsetMin * 60000;
       if (distToRange(u) <= PHOTO_TIME_MAX_MS) utcMs = u;
     }
-    // 2) device timezone for that wall-clock moment
+    // 2) device timezone for that wall-clock moment (local EXIF time vs UTC GPX timestamps)
     if (utcMs === null) {
       let devOff = 0;
       try {
@@ -1780,18 +1780,7 @@ html, body {
       const u = baseAsUtc - devOff * 60000;
       if (distToRange(u) <= PHOTO_TIME_MAX_MS) utcMs = u;
     }
-    // 3) photo taken in another timezone: try offsets ±12 h in 15-min steps, accept only a close fit
-    if (utcMs === null) {
-      let best = null;
-      for (let offMin = -720; offMin <= 720; offMin += 15) {
-        const u = baseAsUtc - offMin * 60000;
-        const d = distToRange(u);
-        if (d > 45 * 60000) continue;
-        const score = d + (offMin % 60 === 0 ? 0 : (offMin % 30 === 0 ? 1 : 2));
-        if (!best || score < best.score) best = { u, score };
-      }
-      if (best) utcMs = best.u;
-    }
+    // Otherwise the shooting time is >2 h away from the track: leave it for manual placement
     if (utcMs === null) return null;
 
     let bestIdx = firstIdx, bestDt = Infinity;
