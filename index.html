@@ -512,7 +512,7 @@ html, body {
   top: calc(185px + var(--safe-t));
   left: 50%;
   transform: translateX(-50%);
-  z-index: 20;
+  z-index: 40;
   background: rgba(20, 26, 34, 0.94);
   border: 1px solid var(--border);
   border-radius: 999px;
@@ -542,11 +542,268 @@ html, body {
 }
 .drop-mask.show { display: flex; }
 
+/* ===== Photo pins & Relive-style popup (browser-only, no upload) ===== */
+#photoInput { display: none; }
+.photo-btn {
+  border-color: rgba(255, 209, 102, 0.48);
+  background: rgba(30, 24, 14, 0.78);
+  color: #ffd166;
+}
+.photo-btn:active { background: rgba(255, 209, 102, 0.2); }
+.photo-btn.has-photos {
+  border-color: rgba(255, 209, 102, 0.8);
+  background: rgba(52, 38, 14, 0.88);
+  box-shadow: 0 0 14px rgba(255, 209, 102, 0.3);
+}
+
+.photo-pop {
+  position: absolute;
+  inset: 0;
+  z-index: 24;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.26s ease;
+}
+.photo-pop.show { opacity: 1; }
+.photo-pop-card {
+  width: min(380px, 100%);
+  max-height: calc(100% - 24px);
+  display: flex;
+  flex-direction: column;
+  background: rgba(11, 16, 23, 0.92);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 22px;
+  padding: 10px 10px 12px;
+  box-shadow: 0 22px 60px rgba(0, 0, 0, 0.62);
+  transform: scale(0.84) translateY(12px);
+  transition: transform 0.34s cubic-bezier(0.2, 0.9, 0.25, 1.12);
+}
+.photo-pop.show .photo-pop-card { transform: scale(1) translateY(0); pointer-events: auto; }
+.photo-pop-imgwrap {
+  border-radius: 15px;
+  overflow: hidden;
+  background: #05080c;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 110px;
+}
+.photo-pop-imgwrap img {
+  display: block;
+  max-width: 100%;
+  max-height: 48vh;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  transform-origin: center;
+}
+.photo-pop.show .photo-pop-imgwrap img {
+  animation: photoPopZoom 3s cubic-bezier(0.15, 0.6, 0.25, 1) both;
+}
+@keyframes photoPopZoom {
+  from { transform: scale(1.07); }
+  to { transform: scale(1); }
+}
+.photo-pop-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 9px;
+  padding: 0 2px;
+  min-height: 24px;
+}
+.photo-badge {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.09);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: rgba(240, 245, 250, 0.92);
+  white-space: nowrap;
+}
+.photo-badge.mint { color: var(--mint); border-color: rgba(67, 240, 207, 0.32); }
+.photo-badge.amber { color: #ffd166; border-color: rgba(255, 209, 102, 0.36); }
+.photo-pop-bar {
+  display: none;
+  height: 3px;
+  margin: 9px 2px 0;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+.photo-pop.auto .photo-pop-bar { display: block; }
+.photo-pop-bar-fill { height: 100%; width: 100%; border-radius: 3px; background: var(--mint); }
+.photo-pop-actions { display: flex; gap: 8px; margin-top: 10px; }
+.photo-pop-btn {
+  flex: 1;
+  height: 44px;
+  border-radius: 13px;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text);
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.12s;
+}
+.photo-pop-btn:active { transform: scale(0.97); }
+.photo-pop-btn.primary { background: var(--mint); border-color: transparent; color: #07201b; }
+
+.place-panel {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: calc(10px + var(--safe-b));
+  max-width: 520px;
+  margin: 0 auto;
+  z-index: 27;
+  display: none;
+  background: var(--glass-strong);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(247, 157, 92, 0.5);
+  border-radius: 18px;
+  padding: 12px;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.58);
+}
+.place-panel.show { display: block; }
+.place-head { display: flex; align-items: center; gap: 10px; }
+.place-thumb {
+  width: 46px; height: 46px; border-radius: 11px; overflow: hidden;
+  flex-shrink: 0; background: #0b1118;
+}
+.place-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.place-info { min-width: 0; flex: 1; }
+.place-title { font-size: 13.5px; font-weight: 800; }
+.place-sub {
+  font-size: 11px; color: var(--muted); margin-top: 2px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.place-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 30px;
+  margin: 10px 0 2px;
+  background: transparent;
+  cursor: pointer;
+  touch-action: none;
+}
+.place-slider::-webkit-slider-runnable-track {
+  height: 5px; border-radius: 999px;
+  background: linear-gradient(90deg, var(--mint), var(--amber));
+}
+.place-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 22px; height: 22px; border-radius: 50%;
+  background: #fff; margin-top: -8.5px;
+  border: 2px solid var(--amber);
+  box-shadow: 0 0 10px rgba(247, 157, 92, 0.85);
+}
+.place-slider::-moz-range-track { height: 5px; border-radius: 999px; background: linear-gradient(90deg, var(--mint), var(--amber)); }
+.place-slider::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 2px solid var(--amber); }
+.place-readout {
+  text-align: center; font-size: 13px; font-weight: 800;
+  font-variant-numeric: tabular-nums; color: #ffd166; margin-bottom: 8px;
+}
+.place-actions { display: flex; gap: 8px; }
+
+.sheet-backdrop {
+  position: absolute; inset: 0; z-index: 28;
+  background: rgba(4, 8, 12, 0.55);
+  opacity: 0; pointer-events: none; transition: opacity 0.25s;
+}
+.sheet-backdrop.show { opacity: 1; pointer-events: auto; }
+.photo-sheet {
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  max-width: 520px; margin: 0 auto;
+  z-index: 29;
+  display: flex; flex-direction: column; gap: 10px;
+  max-height: 66vh;
+  padding: 14px 14px calc(14px + var(--safe-b));
+  background: rgba(13, 18, 25, 0.97);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid var(--border);
+  border-bottom: none;
+  border-radius: 22px 22px 0 0;
+  box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.55);
+  transform: translateY(105%);
+  transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.25, 1);
+}
+.photo-sheet.show { transform: translateY(0); }
+.sheet-head { display: flex; align-items: center; justify-content: space-between; }
+.sheet-title { font-size: 14px; font-weight: 800; }
+.sheet-title span { color: #ffd166; margin-left: 2px; }
+.sheet-close {
+  width: 40px; height: 40px; border-radius: 50%;
+  border: 1px solid var(--border); background: rgba(255, 255, 255, 0.07);
+  color: var(--text); font-size: 15px; cursor: pointer; line-height: 1;
+}
+.sheet-top { display: flex; gap: 8px; }
+.sheet-add-btn {
+  flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  height: 44px; border-radius: 12px;
+  border: 1px solid rgba(67, 240, 207, 0.45);
+  background: rgba(67, 240, 207, 0.12);
+  color: var(--mint); font-size: 13px; font-weight: 700; cursor: pointer;
+}
+.sheet-add-btn:active { background: rgba(67, 240, 207, 0.22); }
+.sheet-clear-btn {
+  height: 44px; padding: 0 14px; border-radius: 12px;
+  border: 1px solid rgba(255, 107, 107, 0.35);
+  background: rgba(255, 107, 107, 0.1);
+  color: #ff9b9b; font-size: 12.5px; font-weight: 700; cursor: pointer;
+  white-space: nowrap;
+}
+.sheet-clear-btn.arming { background: rgba(255, 107, 107, 0.34); color: #fff; }
+.sheet-list {
+  display: flex; flex-direction: column; gap: 8px;
+  overflow-y: auto; min-height: 0; touch-action: pan-y;
+}
+.sheet-empty { padding: 26px 8px; text-align: center; color: var(--muted); font-size: 12.5px; line-height: 1.5; }
+.photo-item {
+  display: flex; align-items: center; gap: 9px;
+  padding: 8px; border-radius: 14px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+.photo-item-thumb { width: 52px; height: 52px; border-radius: 12px; overflow: hidden; flex-shrink: 0; background: #0b1118; }
+.photo-item-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.photo-item-info { flex: 1; min-width: 0; }
+.photo-item-name { font-size: 12.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.photo-item-sub { font-size: 11px; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.photo-item-btn {
+  height: 40px; padding: 0 10px; border-radius: 10px;
+  border: 1px solid var(--border); background: rgba(255, 255, 255, 0.08);
+  color: var(--text); font-size: 11.5px; font-weight: 700; cursor: pointer; flex-shrink: 0;
+  white-space: nowrap;
+}
+.photo-item-btn.danger { color: #ff9b9b; border-color: rgba(255, 107, 107, 0.35); }
+.sheet-hint { font-size: 10.5px; color: var(--muted); text-align: center; line-height: 1.4; }
+
 @media (max-width: 390px) {
   .hud-grid-top .stat-val { font-size: 22px; }
   .hud-grid-bottom .stat-val { font-size: 17px; }
   .finish-dist { font-size: 26px; }
   .finish-time { font-size: 23px; }
+  .title-row { gap: 6px; }
+  .upload-btn { padding: 0 9px; gap: 4px; font-size: 11.5px; height: 34px; }
+  .upload-btn svg { width: 12.5px; height: 12.5px; }
+  .run-title { font-size: 13px; }
 }
 @media (min-width: 820px) {
   .hud-wrap { left: 20px; right: auto; width: 410px; margin: 0; }
@@ -554,6 +811,7 @@ html, body {
   .map-meta { left: auto; right: 20px; bottom: 20px; max-width: none; gap: 16px; }
   .finish-card { left: auto; right: 24px; top: 24px; transform: scale(0.96); width: 390px; margin: 0; }
   .finish-card.show { transform: scale(1); }
+  .place-panel { left: 20px; right: auto; width: 440px; margin: 0; }
 }
 </style>
 </head>
@@ -574,6 +832,11 @@ html, body {
         GPX 열기
       </label>
       <input type="file" id="gpxInput" accept=".gpx,application/gpx+xml,text/xml,*/*">
+      <button class="upload-btn photo-btn" id="btnPhoto" type="button" title="러닝 중 찍은 사진 추가" aria-label="사진 추가">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+        <span id="btnPhotoText">사진 추가</span>
+      </button>
+      <input type="file" id="photoInput" accept="image/*" multiple>
     </div>
 
     <div class="hud-card">
@@ -609,6 +872,9 @@ html, body {
   </div>
 
   <div class="map-tools">
+    <button class="tool-btn active" id="btnAutoPop" title="사진 자동 팝업 켜짐" aria-label="사진 자동 팝업 켜기/끄기" aria-pressed="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+    </button>
     <button class="tool-btn active" id="btnFollow" title="주자 추적 / 전체 보기" aria-label="주자 추적 전환">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
     </button>
@@ -667,6 +933,48 @@ html, body {
     </div>
   </div>
 
+  <div class="photo-pop" id="photoPop" aria-hidden="true">
+    <div class="photo-pop-card">
+      <div class="photo-pop-imgwrap"><img id="photoPopImg" alt="" draggable="false"></div>
+      <div class="photo-pop-meta" id="photoPopBadges"></div>
+      <div class="photo-pop-bar"><div class="photo-pop-bar-fill" id="photoPopBarFill"></div></div>
+      <div class="photo-pop-actions">
+        <button class="photo-pop-btn" id="photoPopClose" type="button">닫기</button>
+        <button class="photo-pop-btn primary" id="photoPopNext" type="button">계속</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="place-panel" id="placePanel">
+    <div class="place-head">
+      <div class="place-thumb"><img id="placeImg" alt="" draggable="false"></div>
+      <div class="place-info">
+        <div class="place-title">사진 위치 지정</div>
+        <div class="place-sub" id="placeName">슬라이더로 경로 위 위치를 골라 주세요</div>
+      </div>
+    </div>
+    <input type="range" class="place-slider" id="placeSlider" min="0" max="1000" value="0" aria-label="사진 위치 거리 슬라이더">
+    <div class="place-readout" id="placeReadout">0.00 km</div>
+    <div class="place-actions">
+      <button class="photo-pop-btn" id="placeCancel" type="button">취소</button>
+      <button class="photo-pop-btn primary" id="placeConfirm" type="button">현재 위치에 고정</button>
+    </div>
+  </div>
+
+  <div class="sheet-backdrop" id="sheetBackdrop"></div>
+  <div class="photo-sheet" id="photoSheet" role="dialog" aria-label="촬영 사진 관리">
+    <div class="sheet-head">
+      <div class="sheet-title">촬영 사진 <span id="sheetCount">0</span></div>
+      <button class="sheet-close" id="sheetClose" type="button" aria-label="닫기">✕</button>
+    </div>
+    <div class="sheet-top">
+      <label class="sheet-add-btn" for="photoInput">＋ 사진 추가</label>
+      <button class="sheet-clear-btn" id="btnPhotoClear" type="button">전체 삭제</button>
+    </div>
+    <div class="sheet-list" id="photoList"></div>
+    <div class="sheet-hint">사진은 이 브라우저 안에서만 처리되며 어디에도 업로드되지 않아요.</div>
+  </div>
+
   <div class="toast" id="toast"></div>
   <div class="drop-mask" id="dropMask">여기에 GPX 파일을 놓으세요</div>
 </div>
@@ -713,6 +1021,31 @@ html, body {
   const toastEl = document.getElementById('toast');
   const dropMask = document.getElementById('dropMask');
 
+  // Photo UI refs
+  const btnPhoto = document.getElementById('btnPhoto');
+  const btnPhotoText = document.getElementById('btnPhotoText');
+  const photoInput = document.getElementById('photoInput');
+  const btnAutoPop = document.getElementById('btnAutoPop');
+  const photoPop = document.getElementById('photoPop');
+  const photoPopImg = document.getElementById('photoPopImg');
+  const photoPopBadges = document.getElementById('photoPopBadges');
+  const photoPopBarFill = document.getElementById('photoPopBarFill');
+  const photoPopClose = document.getElementById('photoPopClose');
+  const photoPopNext = document.getElementById('photoPopNext');
+  const placePanel = document.getElementById('placePanel');
+  const placeImg = document.getElementById('placeImg');
+  const placeName = document.getElementById('placeName');
+  const placeReadout = document.getElementById('placeReadout');
+  const placeSlider = document.getElementById('placeSlider');
+  const placeConfirm = document.getElementById('placeConfirm');
+  const placeCancel = document.getElementById('placeCancel');
+  const sheetBackdrop = document.getElementById('sheetBackdrop');
+  const photoSheet = document.getElementById('photoSheet');
+  const sheetClose = document.getElementById('sheetClose');
+  const sheetCount = document.getElementById('sheetCount');
+  const btnPhotoClear = document.getElementById('btnPhotoClear');
+  const photoList = document.getElementById('photoList');
+
   // --- Preferences (safe individual localStorage keys) ---
   const SPEEDS = [1, 5, 10, 15, 25, 40, 80];
   let speedIdx = 3; // 15x default -> ~1 min playback for a 15-min/hour run? We'll scale smoothly!
@@ -728,6 +1061,27 @@ html, body {
   let followCam = true;
   let finishDismissed = false;
   let lastFrameTs = 0;
+
+  // Photo feature state
+  const photos = [];
+  let photoSeq = 0;
+  let activePhotoId = null;
+  let sheetOpen = false;
+  let autoPopup = true;
+  let previewPlace = null;
+  let placingPhotoId = null;
+  let placeProgress = 0;
+  let placementQueue = [];
+  let placeSessionWasPlaying = false;
+  let placeSessionFollow = true;
+  let placeSessionZoom = 15.2;
+  let photoPopOpen = false;
+  let photoPopPhoto = null;
+  let photoPopResume = false;
+  let photoPopTimer = null;
+  let clearArming = false;
+  let clearArmTimer = null;
+  const POPUP_MS = 2500;
 
   // Map camera (Web Mercator world pixel coords at current continuous zoom)
   let camLat = 35.311;
@@ -1062,6 +1416,17 @@ html, body {
     progress = 0;
     finishDismissed = false;
     finishCard.classList.remove('show');
+    // cancel any photo popup / placement that belonged to the previous route
+    dismissPhotoPop(false);
+    placingPhotoId = null;
+    previewPlace = null;
+    placePanel.classList.remove('show');
+    placementQueue = [];
+    placeSessionWasPlaying = false;
+    rematchPhotosForTrack();
+    markPhotosPassed(0);
+    updatePhotoButton();
+    if (sheetOpen) renderPhotoSheet();
     runTitleEl.textContent = t.deviceLabel ? `${t.title} · ${t.deviceLabel}` : t.title;
     dockTot.textContent = fmtElapsed(t.totalTime, t.totalTime >= 3600);
 
@@ -1178,6 +1543,906 @@ html, body {
       if (finishDismissed && p < 0.95) finishDismissed = false;
     }
   }
+
+  // ============================================================
+  // Photo pins & Relive-style popup
+  // Photos never leave the browser: EXIF is parsed locally with
+  // DataView and pixels are only read from in-memory object URLs.
+  // ============================================================
+  const PHOTO_MATCH_MAX_M = 1500;            // GPS match limit from the route
+  const PHOTO_TIME_MAX_MS = 2 * 3600 * 1000; // allow up to 2 h timezone slack
+
+  function parseExifDateTime(str) {
+    if (typeof str !== 'string') return null;
+    const m = str.trim().match(/^(\d{4})[:\-](\d{1,2})[:\-](\d{1,2})[ T](\d{1,2}):(\d{1,2}):(\d{1,2})/);
+    if (!m) return null;
+    const dt = { y: +m[1], mo: +m[2], d: +m[3], h: +m[4], mi: +m[5], s: +m[6] };
+    if (dt.mo < 1 || dt.mo > 12 || dt.d < 1 || dt.d > 31 || dt.h > 23 || dt.mi > 59 || dt.s > 60) return null;
+    return dt;
+  }
+
+  function parseExifOffset(str) {
+    if (typeof str !== 'string') return null;
+    const m = str.trim().match(/^([+-])(\d{2}):?(\d{2})$/);
+    if (!m) return null;
+    const mins = (+m[2]) * 60 + (+m[3]);
+    return m[1] === '-' ? -mins : mins;
+  }
+
+  // Pure-JS EXIF reader: walks JPEG segments, finds APP1 "Exif\0\0", reads TIFF IFD0 / ExifIFD / GPSIFD
+  function parseExif(buffer) {
+    try {
+      const dv = new DataView(buffer);
+      if (dv.byteLength < 20 || dv.getUint16(0) !== 0xFFD8) return null; // JPEG only
+      const len = dv.byteLength;
+      let off = 2;
+      let tiffStart = -1, tiffEnd = -1;
+      while (off + 4 <= len) {
+        if (dv.getUint8(off) !== 0xFF) { off++; continue; }
+        const marker = dv.getUint8(off + 1);
+        if (marker === 0xFF) { off++; continue; }
+        if (marker === 0xD8 || marker === 0x01 || (marker >= 0xD0 && marker <= 0xD7)) { off += 2; continue; }
+        if (marker === 0xDA || marker === 0xD9) break; // start of scan / end of image
+        const segLen = dv.getUint16(off + 2);
+        if (segLen < 2) break;
+        if (marker === 0xE1 && off + 10 <= len &&
+            dv.getUint32(off + 4) === 0x45786966 && dv.getUint16(off + 8) === 0) {
+          tiffStart = off + 10;
+          tiffEnd = Math.min(len, off + 2 + segLen);
+          break;
+        }
+        off += 2 + segLen;
+      }
+      if (tiffStart < 0 || tiffStart + 8 > tiffEnd) return null;
+
+      const bo = dv.getUint16(tiffStart);
+      let le;
+      if (bo === 0x4949) le = true;
+      else if (bo === 0x4D4D) le = false;
+      else return null;
+      if (dv.getUint16(tiffStart + 2, le) !== 42) return null;
+      const ifd0Rel = dv.getUint32(tiffStart + 4, le);
+      if (ifd0Rel < 8 || tiffStart + ifd0Rel + 2 > tiffEnd) return null;
+
+      const TYPE_SIZE = { 1: 1, 2: 1, 3: 2, 4: 4, 5: 8, 6: 1, 7: 1, 8: 2, 9: 4, 10: 8, 11: 4, 12: 8 };
+
+      function readIfd(rel) {
+        const tags = new Map();
+        if (!rel || rel <= 0) return tags;
+        const base = tiffStart + rel;
+        if (base + 2 > tiffEnd) return tags;
+        const count = dv.getUint16(base, le);
+        if (count > 512) return tags;
+        for (let i = 0; i < count; i++) {
+          const e = base + 2 + i * 12;
+          if (e + 12 > tiffEnd) break;
+          const tag = dv.getUint16(e, le);
+          const type = dv.getUint16(e + 2, le);
+          const n = dv.getUint32(e + 4, le);
+          const size = (TYPE_SIZE[type] || 1) * n;
+          let valOff = e + 8;
+          if (size > 4) valOff = tiffStart + dv.getUint32(e + 8, le);
+          if (valOff < 0 || valOff >= tiffEnd) continue;
+          tags.set(tag, { type, count: n, off: valOff });
+        }
+        return tags;
+      }
+
+      function readNums(entry) {
+        if (!entry) return null;
+        const { type, count, off: vOff } = entry;
+        const n = Math.min(count, 16);
+        const step = type === 3 ? 2 : ((type === 4 || type === 9 || type === 11) ? 4 : ((type === 5 || type === 10 || type === 12) ? 8 : 1));
+        if (vOff < 0 || vOff + step * n > tiffEnd) return null;
+        const out = [];
+        for (let i = 0; i < n; i++) {
+          if (type === 1 || type === 7) out.push(dv.getUint8(vOff + i));
+          else if (type === 3) out.push(dv.getUint16(vOff + i * 2, le));
+          else if (type === 4) out.push(dv.getUint32(vOff + i * 4, le));
+          else if (type === 9) out.push(dv.getInt32(vOff + i * 4, le));
+          else if (type === 11) out.push(dv.getFloat32(vOff + i * 4, le));
+          else if (type === 5) { const d = dv.getUint32(vOff + i * 8 + 4, le); out.push(d ? dv.getUint32(vOff + i * 8, le) / d : 0); }
+          else if (type === 10) { const d = dv.getInt32(vOff + i * 8 + 4, le); out.push(d ? dv.getInt32(vOff + i * 8, le) / d : 0); }
+          else if (type === 12) out.push(dv.getFloat64(vOff + i * 8, le));
+          else if (type === 2) out.push(dv.getUint8(vOff + i));
+          else out.push(0);
+        }
+        return out;
+      }
+
+      function readAscii(entry) {
+        if (!entry || (entry.type !== 2 && entry.type !== 7)) return null;
+        if (entry.off < 0 || entry.off >= tiffEnd) return null;
+        const n = Math.min(entry.count, 64, tiffEnd - entry.off);
+        let s = '';
+        for (let i = 0; i < n; i++) {
+          const c = dv.getUint8(entry.off + i);
+          if (c === 0) break;
+          s += String.fromCharCode(c);
+        }
+        return s.trim();
+      }
+
+      const ifd0 = readIfd(ifd0Rel);
+      const exifPtr = readNums(ifd0.get(0x8769));
+      const exifIfd = exifPtr && exifPtr.length ? readIfd(exifPtr[0]) : new Map();
+      const gpsPtr = readNums(ifd0.get(0x8825));
+      const gpsIfd = gpsPtr && gpsPtr.length ? readIfd(gpsPtr[0]) : new Map();
+
+      const dtStr = readAscii(exifIfd.get(0x9003)) || readAscii(exifIfd.get(0x9004)) || readAscii(ifd0.get(0x0132));
+      const timeLocal = parseExifDateTime(dtStr);
+      const offsetMin = parseExifOffset(
+        readAscii(exifIfd.get(0x9011)) || readAscii(exifIfd.get(0x9012)) || readAscii(exifIfd.get(0x9010))
+      );
+
+      let lat = null, lon = null;
+      const latArr = readNums(gpsIfd.get(0x0002));
+      const lonArr = readNums(gpsIfd.get(0x0004));
+      const latRef = (readAscii(gpsIfd.get(0x0001)) || '').toUpperCase();
+      const lonRef = (readAscii(gpsIfd.get(0x0003)) || '').toUpperCase();
+      if (latArr && latArr.length >= 3 && lonArr && lonArr.length >= 3) {
+        let la = latArr[0] + latArr[1] / 60 + latArr[2] / 3600;
+        let lo = lonArr[0] + lonArr[1] / 60 + lonArr[2] / 3600;
+        if (latRef === 'S') la = -la;
+        if (lonRef === 'W') lo = -lo;
+        if (Number.isFinite(la) && Number.isFinite(lo) &&
+            Math.abs(la) <= 90 && Math.abs(lo) <= 180 && !(la === 0 && lo === 0)) {
+          lat = la; lon = lo;
+        }
+      }
+      const orient = readNums(ifd0.get(0x0112));
+      if (!timeLocal && lat === null) return null;
+      // Orientation (0x0112) is intentionally not applied: modern browsers auto-orient <img> and drawImage()
+      return { timeLocal, offsetMin, lat, lon, orientation: orient ? orient[0] : 1 };
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function loadImageEl(url) {
+    return new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = () => resolve(null);
+      img.src = url;
+    });
+  }
+
+  // Small square thumbnail canvas so pins stay cheap to draw every frame
+  function buildPhotoThumb(photo) {
+    const S = 128;
+    const c = document.createElement('canvas');
+    c.width = S; c.height = S;
+    const x = c.getContext('2d');
+    x.fillStyle = '#16212c';
+    x.fillRect(0, 0, S, S);
+    try {
+      const img = photo.img;
+      const iw = img.naturalWidth || img.width || 0;
+      const ih = img.naturalHeight || img.height || 0;
+      if (iw > 0 && ih > 0) {
+        const scale = Math.max(S / iw, S / ih);
+        const dw = iw * scale, dh = ih * scale;
+        x.drawImage(img, (S - dw) / 2, (S - dh) / 2, dw, dh);
+      }
+    } catch (_) {}
+    photo.thumb = c;
+  }
+
+  function nearestTrackPoint(lat, lon) {
+    if (!track || !track.pts || track.pts.length === 0) return null;
+    const pts = track.pts;
+    const stride = Math.max(1, Math.floor(pts.length / 1500));
+    let bestIdx = 0, bestD = Infinity;
+    for (let i = 0; i < pts.length; i += stride) {
+      const d = haversine(lat, lon, pts[i].lat, pts[i].lon);
+      if (d < bestD) { bestD = d; bestIdx = i; }
+    }
+    const lo = Math.max(0, bestIdx - stride), hi = Math.min(pts.length - 1, bestIdx + stride);
+    for (let i = lo; i <= hi; i++) {
+      const d = haversine(lat, lon, pts[i].lat, pts[i].lon);
+      if (d < bestD) { bestD = d; bestIdx = i; }
+    }
+    return { idx: bestIdx, dist: bestD };
+  }
+
+  // EXIF shooting time → nearest timestamped track point (handles local-vs-UTC timezone)
+  function matchPhotoByExifTime(exif) {
+    if (!track || !track.pts || !exif || !exif.timeLocal) return null;
+    const pts = track.pts;
+    let firstIdx = -1, lastIdx = -1;
+    for (let i = 0; i < pts.length; i++) {
+      const tm = pts[i].timeMs;
+      if (tm !== null && tm !== undefined && Number.isFinite(tm)) {
+        if (firstIdx < 0) firstIdx = i;
+        lastIdx = i;
+      }
+    }
+    if (firstIdx < 0) return null; // GPX has no timestamps
+    const t0 = pts[firstIdx].timeMs, t1 = pts[lastIdx].timeMs;
+    if (!(t1 > t0)) return null;
+    const tl = exif.timeLocal;
+    const baseAsUtc = Date.UTC(tl.y, tl.mo - 1, tl.d, tl.h, tl.mi, tl.s);
+    const distToRange = (u) => (u < t0 ? t0 - u : (u > t1 ? u - t1 : 0));
+
+    let utcMs = null;
+    // 1) EXIF stored timezone offset ("+09:00") is the most exact
+    if (Number.isFinite(exif.offsetMin)) {
+      const u = baseAsUtc - exif.offsetMin * 60000;
+      if (distToRange(u) <= PHOTO_TIME_MAX_MS) utcMs = u;
+    }
+    // 2) device timezone for that wall-clock moment
+    if (utcMs === null) {
+      let devOff = 0;
+      try {
+        devOff = -new Date(tl.y, tl.mo - 1, tl.d, tl.h, tl.mi, tl.s).getTimezoneOffset();
+      } catch (_) {}
+      const u = baseAsUtc - devOff * 60000;
+      if (distToRange(u) <= PHOTO_TIME_MAX_MS) utcMs = u;
+    }
+    // 3) photo taken in another timezone: try offsets ±12 h in 15-min steps, accept only a close fit
+    if (utcMs === null) {
+      let best = null;
+      for (let offMin = -720; offMin <= 720; offMin += 15) {
+        const u = baseAsUtc - offMin * 60000;
+        const d = distToRange(u);
+        if (d > 45 * 60000) continue;
+        const score = d + (offMin % 60 === 0 ? 0 : (offMin % 30 === 0 ? 1 : 2));
+        if (!best || score < best.score) best = { u, score };
+      }
+      if (best) utcMs = best.u;
+    }
+    if (utcMs === null) return null;
+
+    let bestIdx = firstIdx, bestDt = Infinity;
+    for (let i = 0; i < pts.length; i++) {
+      const tm = pts[i].timeMs;
+      if (tm === null || tm === undefined || !Number.isFinite(tm)) continue;
+      const dt = Math.abs(tm - utcMs);
+      if (dt < bestDt) { bestDt = dt; bestIdx = i; }
+    }
+    return { idx: bestIdx, utcMs };
+  }
+
+  function placePhotoAtIdx(photo, idx, matchType) {
+    if (!track || !track.pts || track.pts.length === 0) return;
+    const pts = track.pts;
+    idx = Math.max(0, Math.min(pts.length - 1, idx | 0));
+    photo.matchType = matchType;
+    photo.matchedIdx = idx;
+    photo.progress = Math.max(0, Math.min(1, pts[idx].t / Math.max(0.0001, track.totalTime)));
+    photo.passed = false;
+  }
+
+  function matchPhoto(photo) {
+    photo.matchType = 'unplaced';
+    photo.matchedIdx = null;
+    photo.progress = null;
+    photo.passed = false;
+    photo.matchDist = null;
+    if (!track || !track.pts || track.pts.length < 2 || !(track.totalTime > 0)) return photo;
+    const ex = photo.exif;
+    // ① EXIF GPS → nearest point on the route (within 1.5 km)
+    if (ex && Number.isFinite(ex.lat) && Number.isFinite(ex.lon)) {
+      const near = nearestTrackPoint(ex.lat, ex.lon);
+      if (near && near.dist <= PHOTO_MATCH_MAX_M) {
+        placePhotoAtIdx(photo, near.idx, 'gps');
+        photo.matchDist = near.dist;
+        return photo;
+      }
+    }
+    // ② EXIF shooting time → nearest timestamped point
+    if (ex && ex.timeLocal) {
+      const tm = matchPhotoByExifTime(ex);
+      if (tm) {
+        placePhotoAtIdx(photo, tm.idx, 'time');
+        return photo;
+      }
+    }
+    return photo;
+  }
+
+  function photoPoint(photo) {
+    if (!track || photo.progress === null || photo.progress === undefined) return null;
+    return getPointAtProgress(photo.progress);
+  }
+
+  function pointIndexAtProgress(p) {
+    if (!track || !track.pts || track.pts.length === 0) return 0;
+    const targetT = Math.max(0, Math.min(1, p)) * track.totalTime;
+    const pts = track.pts;
+    let lo = 0, hi = pts.length - 1;
+    while (lo + 1 < hi) {
+      const mid = (lo + hi) >> 1;
+      if (pts[mid].t <= targetT) lo = mid; else hi = mid;
+    }
+    return targetT - pts[lo].t <= pts[hi].t - targetT ? lo : hi;
+  }
+
+  function markPhotosPassed(p) {
+    const eps = 0.0005;
+    for (const ph of photos) {
+      if (ph.progress === null) continue;
+      ph.passed = ph.progress <= p + eps;
+    }
+  }
+
+  function rematchPhotosForTrack() {
+    if (photos.length === 0) return;
+    for (const ph of photos) {
+      if (ph.matchType === 'manual') {
+        // manual placements belonged to the previous route
+        ph.matchType = 'unplaced';
+        ph.matchedIdx = null;
+        ph.progress = null;
+        ph.passed = false;
+      } else {
+        matchPhoto(ph);
+      }
+    }
+  }
+
+  function roundRectPath(ctx, x, y, w, h, r) {
+    r = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  function drawCameraGlyph(ctx, cx, cy, s, color) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.fillStyle = color;
+    roundRectPath(ctx, -s / 2, -s * 0.34 + s * 0.08, s, s * 0.68, s * 0.14);
+    ctx.fill();
+    roundRectPath(ctx, -s * 0.2, -s * 0.46, s * 0.4, s * 0.24, s * 0.07);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(10, 16, 22, 0.92)';
+    ctx.beginPath(); ctx.arc(0, s * 0.06, s * 0.19, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = color;
+    ctx.beginPath(); ctx.arc(0, s * 0.06, s * 0.09, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+
+  function drawPhotoPinAt(x, y, ph, active, now) {
+    const R = active ? 18 : 15;
+    mctx.save();
+    if (active) {
+      const t = (now % 1400) / 1400;
+      mctx.beginPath();
+      mctx.arc(x, y, R + 4 + t * 12, 0, Math.PI * 2);
+      mctx.strokeStyle = `rgba(67, 240, 207, ${0.7 * (1 - t)})`;
+      mctx.lineWidth = 2.5;
+      mctx.stroke();
+    }
+    mctx.beginPath();
+    mctx.arc(x, y, R + 2.5, 0, Math.PI * 2);
+    mctx.fillStyle = active ? '#43f0cf' : 'rgba(255, 255, 255, 0.96)';
+    mctx.shadowColor = 'rgba(0, 0, 0, 0.55)';
+    mctx.shadowBlur = 10;
+    mctx.shadowOffsetY = 2;
+    mctx.fill();
+    mctx.shadowColor = 'transparent';
+    mctx.shadowBlur = 0;
+    mctx.shadowOffsetY = 0;
+    mctx.save();
+    mctx.beginPath();
+    mctx.arc(x, y, R, 0, Math.PI * 2);
+    mctx.clip();
+    mctx.fillStyle = '#16212c';
+    mctx.fillRect(x - R, y - R, R * 2, R * 2);
+    if (ph.thumb) mctx.drawImage(ph.thumb, x - R, y - R, R * 2, R * 2);
+    else drawCameraGlyph(mctx, x, y, R * 1.2, 'rgba(255, 255, 255, 0.88)');
+    mctx.restore();
+    mctx.restore();
+  }
+
+  function drawPhotoPins() {
+    if (photos.length === 0) return;
+    const now = performance.now();
+    for (const ph of photos) {
+      if (ph.progress === null) continue;
+      const pt = photoPoint(ph);
+      if (!pt) continue;
+      const p = project(pt.lat, pt.lon);
+      if (p.x < -44 || p.x > viewW + 44 || p.y < -44 || p.y > viewH + 44) continue;
+      drawPhotoPinAt(p.x, p.y, ph, ph.id === activePhotoId, now);
+    }
+  }
+
+  function drawPlacementPreviewPin() {
+    if (!previewPlace) return;
+    const p = project(previewPlace.lat, previewPlace.lon);
+    if (p.x < -44 || p.x > viewW + 44 || p.y < -44 || p.y > viewH + 44) return;
+    const now = performance.now();
+    const t = (now % 1200) / 1200;
+    const ph = photos.find(q => q.id === placingPhotoId);
+    mctx.save();
+    mctx.beginPath();
+    mctx.arc(p.x, p.y, 16 + t * 14, 0, Math.PI * 2);
+    mctx.strokeStyle = `rgba(247, 157, 92, ${0.8 * (1 - t)})`;
+    mctx.lineWidth = 2.5;
+    mctx.stroke();
+    mctx.beginPath();
+    mctx.arc(p.x, p.y, 15, 0, Math.PI * 2);
+    mctx.fillStyle = '#f79d5c';
+    mctx.shadowColor = 'rgba(0, 0, 0, 0.5)';
+    mctx.shadowBlur = 10;
+    mctx.fill();
+    mctx.shadowColor = 'transparent';
+    mctx.shadowBlur = 0;
+    mctx.save();
+    mctx.beginPath();
+    mctx.arc(p.x, p.y, 12.5, 0, Math.PI * 2);
+    mctx.clip();
+    mctx.fillStyle = '#16212c';
+    mctx.fillRect(p.x - 13, p.y - 13, 26, 26);
+    if (ph && ph.thumb) mctx.drawImage(ph.thumb, p.x - 12.5, p.y - 12.5, 25, 25);
+    else drawCameraGlyph(mctx, p.x, p.y, 14, '#fff');
+    mctx.restore();
+    mctx.restore();
+  }
+
+  function drawChartPhotoMarker(x, cy, active) {
+    cctx.save();
+    const w = 13, h = 9.5;
+    const y = Math.max(0.5, cy - h / 2);
+    roundRectPath(cctx, x - w / 2, y, w, h, 2.6);
+    cctx.fillStyle = active ? 'rgba(67, 240, 207, 0.95)' : 'rgba(12, 17, 24, 0.94)';
+    cctx.fill();
+    cctx.lineWidth = 1.3;
+    cctx.strokeStyle = active ? '#43f0cf' : '#ffd166';
+    cctx.stroke();
+    cctx.beginPath();
+    cctx.arc(x, y + h / 2 + 0.4, 2.3, 0, Math.PI * 2);
+    cctx.fillStyle = active ? '#07201b' : '#ffd166';
+    cctx.fill();
+    cctx.fillStyle = active ? '#43f0cf' : '#ffd166';
+    roundRectPath(cctx, x - 2.5, y - 1.4, 5, 2.0, 0.9);
+    cctx.fill();
+    cctx.restore();
+  }
+
+  // --- Photo UI: button, manager sheet ---
+  function updatePhotoButton() {
+    const n = photos.length;
+    btnPhoto.classList.toggle('has-photos', n > 0);
+    btnPhotoText.textContent = n > 0 ? `사진 ${n}` : '사진 추가';
+    btnPhoto.title = n > 0 ? `사진 ${n}장 관리` : '러닝 중 찍은 사진 추가';
+    btnPhoto.setAttribute('aria-label', n > 0 ? `사진 ${n}장 관리` : '사진 추가');
+  }
+
+  function updatePhotoUi() {
+    updatePhotoButton();
+    if (sheetOpen) renderPhotoSheet();
+    drawChart();
+  }
+
+  function photoSubLabel(ph) {
+    if (ph.progress === null || !track) return '위치 미지정 · 위치를 지정해 주세요';
+    const pt = getPointAtProgress(ph.progress);
+    if (!pt) return '위치 미지정';
+    const kind = ph.matchType === 'gps' ? 'GPS 매칭' : (ph.matchType === 'time' ? '촬영 시각 매칭' : '수동 배치');
+    return `${kind} · ${(pt.dist / 1000).toFixed(2)} km · ${fmtElapsed(pt.t, track.totalTime >= 3600)}`;
+  }
+
+  function renderPhotoSheet() {
+    sheetCount.textContent = String(photos.length);
+    photoList.textContent = '';
+    if (photos.length === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'sheet-empty';
+      empty.textContent = '아직 추가한 사진이 없어요. 러닝 중 찍은 사진을 올리면 촬영 위치(EXIF GPS)나 시각을 읽어 경로 위에 카메라 핀으로 표시해 드려요.';
+      photoList.appendChild(empty);
+      btnPhotoClear.style.display = 'none';
+      return;
+    }
+    btnPhotoClear.style.display = '';
+    for (const ph of photos) {
+      const item = document.createElement('div');
+      item.className = 'photo-item';
+      const thumb = document.createElement('div');
+      thumb.className = 'photo-item-thumb';
+      const im = document.createElement('img');
+      im.src = ph.url; im.alt = ''; im.draggable = false;
+      thumb.appendChild(im);
+      const info = document.createElement('div');
+      info.className = 'photo-item-info';
+      const nm = document.createElement('div');
+      nm.className = 'photo-item-name';
+      nm.textContent = ph.name;
+      const sub = document.createElement('div');
+      sub.className = 'photo-item-sub';
+      sub.textContent = photoSubLabel(ph);
+      info.appendChild(nm); info.appendChild(sub);
+      const moveBtn = document.createElement('button');
+      moveBtn.type = 'button';
+      moveBtn.className = 'photo-item-btn';
+      moveBtn.dataset.act = 'move';
+      moveBtn.dataset.id = String(ph.id);
+      moveBtn.textContent = ph.progress === null ? '지정' : '위치';
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'photo-item-btn danger';
+      delBtn.dataset.act = 'del';
+      delBtn.dataset.id = String(ph.id);
+      delBtn.textContent = '삭제';
+      item.appendChild(thumb); item.appendChild(info); item.appendChild(moveBtn); item.appendChild(delBtn);
+      photoList.appendChild(item);
+    }
+  }
+
+  function resetClearArm() {
+    clearArming = false;
+    if (clearArmTimer !== null) {
+      clearTimeout(clearArmTimer);
+      clearArmTimer = null;
+    }
+    btnPhotoClear.classList.remove('arming');
+    btnPhotoClear.textContent = '전체 삭제';
+  }
+
+  function openPhotoSheet() {
+    renderPhotoSheet();
+    resetClearArm();
+    sheetOpen = true;
+    photoSheet.classList.add('show');
+    sheetBackdrop.classList.add('show');
+  }
+
+  function closePhotoSheet() {
+    if (!sheetOpen) return;
+    sheetOpen = false;
+    photoSheet.classList.remove('show');
+    sheetBackdrop.classList.remove('show');
+    resetClearArm();
+  }
+
+  // --- Manual placement (slider along the route) ---
+  function updatePlacementPreview(recenter) {
+    if (placingPhotoId === null || !track) return;
+    const pt = getPointAtProgress(placeProgress);
+    if (!pt) return;
+    previewPlace = pt;
+    placeReadout.textContent = `${(pt.dist / 1000).toFixed(2)} km · ${fmtElapsed(pt.t, track.totalTime >= 3600)}`;
+    if (recenter) {
+      targetLat = pt.lat;
+      targetLon = pt.lon;
+      targetZoom = Math.max(targetZoom, 15.4);
+    }
+    drawMap();
+    drawChart();
+  }
+
+  function showPlacementFor(photoId, initialProgress) {
+    const ph = photos.find(p => p.id === photoId);
+    if (!ph || !track) return false;
+    if (photoPopOpen) dismissPhotoPop(false);
+    closePhotoSheet();
+    if (playing) setPlaying(false);
+    placingPhotoId = photoId;
+    followCam = false;
+    updateCamUi();
+    placeProgress = typeof initialProgress === 'number' ? initialProgress : (ph.progress !== null ? ph.progress : progress);
+    placeProgress = Math.max(0, Math.min(1, placeProgress));
+    placeImg.src = ph.url;
+    placeName.textContent = ph.name;
+    placeSlider.value = String(Math.round(placeProgress * 1000));
+    placePanel.classList.add('show');
+    updatePlacementPreview(true);
+    return true;
+  }
+
+  function openPlacement(photoId, opts = {}) {
+    if (!track) { showToast('먼저 GPX 경로를 불러와 주세요.'); return; }
+    if (placingPhotoId === null) {
+      placeSessionWasPlaying = playing;
+      placeSessionFollow = followCam;
+      placeSessionZoom = targetZoom;
+    }
+    placementQueue = (opts.queue || []).filter(id => id !== photoId);
+    showPlacementFor(photoId, typeof opts.initialProgress === 'number' ? opts.initialProgress : undefined);
+  }
+
+  function finishPlacementSession() {
+    placingPhotoId = null;
+    previewPlace = null;
+    placePanel.classList.remove('show');
+    placementQueue = [];
+    followCam = placeSessionFollow;
+    updateCamUi();
+    if (track) {
+      targetZoom = placeSessionZoom;
+      if (followCam) updateHud(progress);
+      else fitBounds(false);
+    }
+    drawMap();
+    drawChart();
+    if (placeSessionWasPlaying) {
+      placeSessionWasPlaying = false;
+      setPlaying(true);
+    }
+  }
+
+  function confirmPlacement() {
+    const ph = photos.find(p => p.id === placingPhotoId);
+    if (ph && track) {
+      const idx = pointIndexAtProgress(placeProgress);
+      placePhotoAtIdx(ph, idx, 'manual');
+      ph.progress = Math.max(0, Math.min(1, placeProgress));
+      ph.passed = ph.progress <= progress + 0.0005;
+      const pt = getPointAtProgress(ph.progress);
+      if (pt) showToast(`사진 위치 고정 · ${(pt.dist / 1000).toFixed(2)} km`);
+    }
+    placingPhotoId = null;
+    previewPlace = null;
+    placePanel.classList.remove('show');
+    updatePhotoUi();
+    let next = null;
+    while (placementQueue.length) {
+      const nid = placementQueue.shift();
+      const cand = photos.find(p => p.id === nid);
+      if (cand && cand.progress === null) { next = cand; break; }
+    }
+    if (next) { showPlacementFor(next.id, progress); return; }
+    finishPlacementSession();
+  }
+
+  function cancelPlacement() {
+    if (placingPhotoId === null) return;
+    const ph = photos.find(p => p.id === placingPhotoId);
+    if (ph && ph.progress === null) showToast('사진 위치는 나중에 사진 목록에서 지정할 수 있어요.');
+    finishPlacementSession();
+  }
+
+  // --- Relive-style photo card popup ---
+  function clearPhotoPopTimer() {
+    if (photoPopTimer !== null) {
+      clearTimeout(photoPopTimer);
+      photoPopTimer = null;
+    }
+  }
+
+  function dismissPhotoPop(resume) {
+    if (!photoPopOpen) return;
+    clearPhotoPopTimer();
+    const shouldResume = !!resume && photoPopResume;
+    photoPopOpen = false;
+    photoPopPhoto = null;
+    activePhotoId = null;
+    photoPopResume = false;
+    photoPop.classList.remove('show');
+    drawMap();
+    if (shouldResume) setPlaying(true);
+  }
+
+  function closePhotoCard(allowResume) {
+    dismissPhotoPop(allowResume);
+  }
+
+  function clockLabelFor(photo) {
+    if (!track) return null;
+    const ex = photo.exif;
+    if (ex && ex.timeLocal) {
+      return `촬영 ${String(ex.timeLocal.h).padStart(2, '0')}:${String(ex.timeLocal.mi).padStart(2, '0')}`;
+    }
+    if (photo.progress !== null) {
+      const idx = pointIndexAtProgress(photo.progress);
+      const tm = track.pts[idx] && track.pts[idx].timeMs;
+      if (tm !== null && tm !== undefined && Number.isFinite(tm)) {
+        const d = new Date(tm);
+        return `시각 ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+      }
+    }
+    return null;
+  }
+
+  function openPhotoCard(photo, opts = {}) {
+    if (!photo || photo.progress === null || !track) return;
+    const source = opts.source === 'auto' ? 'auto' : 'pin';
+    const wasPlaying = playing;
+    if (wasPlaying) setPlaying(false); // pins pause the replay; auto popup pauses it too
+    clearPhotoPopTimer();
+    photoPopPhoto = photo;
+    activePhotoId = photo.id;
+    photoPopOpen = true;
+    photoPopResume = (source === 'auto') || wasPlaying;
+
+    const pt = getPointAtProgress(photo.progress);
+    photoPopImg.src = photo.url;
+    photoPopImg.alt = photo.name;
+    photoPopBadges.textContent = '';
+    const addBadge = (text, cls) => {
+      const s = document.createElement('span');
+      s.className = 'photo-badge' + (cls ? ' ' + cls : '');
+      s.textContent = text;
+      photoPopBadges.appendChild(s);
+    };
+    if (pt) {
+      addBadge(`${(pt.dist / 1000).toFixed(2)} km`, 'mint');
+      addBadge(fmtElapsed(pt.t, track.totalTime >= 3600));
+      const paceTxt = fmtPace(pt.pace);
+      if (paceTxt !== '--:--') addBadge(`페이스 ${paceTxt} /km`);
+    }
+    const clockTxt = clockLabelFor(photo);
+    if (clockTxt) addBadge(clockTxt, 'amber');
+
+    photoPop.classList.remove('show');
+    photoPop.classList.toggle('auto', source === 'auto');
+    void photoPop.offsetWidth; // restart CSS animations
+    photoPop.classList.add('show');
+
+    photoPopBarFill.style.transition = 'none';
+    photoPopBarFill.style.width = '100%';
+    if (source === 'auto') {
+      void photoPopBarFill.offsetWidth;
+      photoPopBarFill.style.transition = `width ${POPUP_MS}ms linear`;
+      photoPopBarFill.style.width = '0%';
+      photoPopTimer = setTimeout(() => {
+        photoPopTimer = null;
+        closePhotoCard(true);
+      }, POPUP_MS);
+    }
+    drawMap();
+  }
+
+  function checkPhotoCrossing(prev, cur) {
+    if (!track || cur <= prev) return;
+    const totalT = Math.max(1, track.totalTime);
+    // A jump (scrub / extreme speed) must not fire a burst of popups
+    if ((cur - prev) * totalT > 90) {
+      markPhotosPassed(cur);
+      return;
+    }
+    let hit = null;
+    for (const ph of photos) {
+      if (ph.progress === null || ph.passed) continue;
+      if (ph.progress > prev && ph.progress <= cur) {
+        if (!hit || ph.progress < hit.progress) hit = ph;
+      }
+    }
+    markPhotosPassed(cur);
+    if (hit) openPhotoCard(hit, { source: 'auto' });
+  }
+
+  // --- Photo storage / actions ---
+  function deletePhoto(id) {
+    const i = photos.findIndex(p => p.id === id);
+    if (i < 0) return;
+    const ph = photos[i];
+    if (placingPhotoId === id) finishPlacementSession();
+    if (activePhotoId === id) dismissPhotoPop(false);
+    photos.splice(i, 1);
+    try { URL.revokeObjectURL(ph.url); } catch (_) {}
+    if (photoPopImg.getAttribute('src') === ph.url) photoPopImg.removeAttribute('src');
+    updatePhotoUi();
+    drawMap();
+  }
+
+  function clearAllPhotos() {
+    if (placingPhotoId !== null) finishPlacementSession();
+    dismissPhotoPop(false);
+    for (const ph of photos) {
+      try { URL.revokeObjectURL(ph.url); } catch (_) {}
+    }
+    photos.length = 0;
+    photoPopImg.removeAttribute('src');
+    updatePhotoUi();
+    drawMap();
+  }
+
+  async function addPhotoFiles(fileList) {
+    const files = Array.from(fileList || []).filter((f) => f && (
+      (f.type && f.type.indexOf('image/') === 0) || /\.(jpe?g|png|webp|gif|bmp|heic|heif|avif)$/i.test(f.name || '')
+    ));
+    if (files.length === 0) { showToast('사진 파일이 아니에요.'); return; }
+    let added = 0, gpsCnt = 0, timeCnt = 0;
+    const fresh = [];
+    for (const file of files) {
+      let url = null;
+      try {
+        url = URL.createObjectURL(file);
+        const img = await loadImageEl(url);
+        if (!img) { URL.revokeObjectURL(url); continue; }
+        let exif = null;
+        try {
+          const slice = file.slice(0, Math.min(file.size || 0, 1024 * 1024));
+          const buf = await slice.arrayBuffer();
+          exif = parseExif(buf);
+        } catch (_) { exif = null; }
+        const photo = {
+          id: ++photoSeq,
+          name: file.name || `photo-${photoSeq}.jpg`,
+          url,
+          img,
+          thumb: null,
+          exif,
+          matchType: 'unplaced',
+          matchedIdx: null,
+          progress: null,
+          passed: false,
+          matchDist: null
+        };
+        buildPhotoThumb(photo);
+        matchPhoto(photo);
+        photos.push(photo);
+        fresh.push(photo);
+        added++;
+        if (photo.matchType === 'gps') gpsCnt++;
+        else if (photo.matchType === 'time') timeCnt++;
+      } catch (_) {
+        if (url) { try { URL.revokeObjectURL(url); } catch (__) {} }
+      }
+    }
+    if (added === 0) { showToast('사진을 읽지 못했어요.'); return; }
+    markPhotosPassed(progress);
+    updatePhotoUi();
+    drawMap();
+    const unplaced = fresh.filter(p => p.progress === null);
+    const parts = [`사진 ${added}장 추가`];
+    if (gpsCnt) parts.push(`GPS 매칭 ${gpsCnt}`);
+    if (timeCnt) parts.push(`촬영 시각 매칭 ${timeCnt}`);
+    if (unplaced.length) parts.push(`위치 지정 필요 ${unplaced.length}`);
+    showToast(parts.join(' · '));
+    if (unplaced.length > 0) {
+      const queue = unplaced.map(p => p.id);
+      openPlacement(unplaced[0].id, { queue, initialProgress: progress });
+    }
+  }
+
+  btnPhoto.addEventListener('click', () => {
+    if (photos.length === 0) photoInput.click();
+    else openPhotoSheet();
+  });
+  photoInput.addEventListener('change', (e) => {
+    const files = e.target.files ? Array.from(e.target.files) : [];
+    e.target.value = '';
+    if (files.length) addPhotoFiles(files);
+  });
+  sheetClose.addEventListener('click', closePhotoSheet);
+  sheetBackdrop.addEventListener('click', closePhotoSheet);
+  btnPhotoClear.addEventListener('click', () => {
+    if (photos.length === 0) return;
+    if (!clearArming) {
+      clearArming = true;
+      btnPhotoClear.classList.add('arming');
+      btnPhotoClear.textContent = `정말 삭제? (${photos.length}장)`;
+      if (clearArmTimer !== null) clearTimeout(clearArmTimer);
+      clearArmTimer = setTimeout(resetClearArm, 3000);
+      return;
+    }
+    resetClearArm();
+    clearAllPhotos();
+    showToast('사진을 모두 삭제했어요');
+  });
+  photoList.addEventListener('click', (e) => {
+    const btn = e.target && e.target.closest ? e.target.closest('button[data-act]') : null;
+    if (!btn) return;
+    const id = Number(btn.dataset.id);
+    const ph = photos.find(p => p.id === id);
+    if (!ph) return;
+    if (btn.dataset.act === 'del') deletePhoto(id);
+    else if (btn.dataset.act === 'move') openPlacement(id, { initialProgress: ph.progress === null ? progress : ph.progress });
+  });
+  placeConfirm.addEventListener('click', confirmPlacement);
+  placeCancel.addEventListener('click', cancelPlacement);
+  placeSlider.addEventListener('input', () => {
+    placeProgress = Number(placeSlider.value) / 1000;
+    updatePlacementPreview(true);
+  });
+  btnAutoPop.addEventListener('click', () => {
+    autoPopup = !autoPopup;
+    btnAutoPop.classList.toggle('active', autoPopup);
+    btnAutoPop.setAttribute('aria-pressed', autoPopup ? 'true' : 'false');
+    btnAutoPop.title = autoPopup ? '사진 자동 팝업 켜짐' : '사진 자동 팝업 꺼짐';
+    showToast(autoPopup ? '재생 중 사진 자동 팝업 켜짐' : '재생 중 사진 자동 팝업 꺼짐');
+  });
+  photoPopNext.addEventListener('click', () => closePhotoCard(true));
+  photoPopClose.addEventListener('click', () => closePhotoCard(false));
 
   // --- Satellite tile loader ---
   function getTile(z, y, x) {
@@ -1370,6 +2635,10 @@ html, body {
       drawMarker(last.lat, last.lon, 'F', '#f79d5c');
     }
 
+    // 3.5 Photo camera pins & placement preview
+    drawPhotoPins();
+    if (previewPlace) drawPlacementPreviewPin();
+
     // 4. Runner directional arrow
     if (cur && progress < 0.999) {
       const p = project(cur.lat, cur.lon);
@@ -1537,10 +2806,19 @@ html, body {
         if (mx > 12 && mx < chartW - 12) cctx.fillText(String(m.km), mx, chartH - 2);
       }
     }
+
+    // 5. Photo position markers along the scrubber
+    for (const ph of photos) {
+      if (ph.progress === null) continue;
+      const mx = xOf(ph.progress);
+      if (mx < 4 || mx > chartW - 4) continue;
+      drawChartPhotoMarker(mx, 5.5, ph.id === activePhotoId);
+    }
   }
 
   // --- Playback ---
   function setPlaying(next) {
+    if (next && photoPopOpen) dismissPhotoPop(false);
     playing = next;
     playIcon.innerHTML = playing
       ? '<rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/>'
@@ -1551,6 +2829,7 @@ html, body {
         progress = 0;
         finishDismissed = false;
         finishCard.classList.remove('show');
+        markPhotosPassed(0);
       }
     }
   }
@@ -1590,6 +2869,7 @@ html, body {
     progress = 0;
     finishDismissed = false;
     finishCard.classList.remove('show');
+    markPhotosPassed(0);
     followCam = true;
     updateCamUi();
     targetZoom = Math.min(15.8, Math.max(14.8, targetZoom));
@@ -1607,6 +2887,7 @@ html, body {
 
   seekSlider.addEventListener('input', () => {
     progress = Number(seekSlider.value) / 1000;
+    markPhotosPassed(progress);
     updateHud(progress);
     drawChart();
   });
@@ -1618,10 +2899,27 @@ html, body {
     const clientX = e.touches ? e.touches[0].clientX : e.clientX;
     const f = Math.max(0, Math.min(1, (clientX - rect.left) / Math.max(1, rect.width)));
     progress = f;
+    markPhotosPassed(progress);
     updateHud(progress);
     drawChart();
   }
   chartBox.addEventListener('pointerdown', (e) => {
+    // A camera marker near the top edge of the chart opens that photo instead of scrubbing
+    if (photos.length > 0) {
+      const rect = chartBox.getBoundingClientRect();
+      const cx = e.clientX - rect.left;
+      const cy = e.clientY - rect.top;
+      if (cy <= 26) {
+        let hit = null, bestDx = 11;
+        for (const ph of photos) {
+          if (ph.progress === null) continue;
+          const mx = 2 + ph.progress * Math.max(1, rect.width - 4);
+          const dx = Math.abs(mx - cx);
+          if (dx <= bestDx) { hit = ph; bestDx = dx; }
+        }
+        if (hit) { openPhotoCard(hit, { source: 'pin' }); return; }
+      }
+    }
     chartDragging = true;
     chartBox.setPointerCapture(e.pointerId);
     scrubFromEvent(e);
@@ -1632,13 +2930,30 @@ html, body {
   chartBox.addEventListener('pointerup', () => { chartDragging = false; });
   chartBox.addEventListener('pointercancel', () => { chartDragging = false; });
 
-  // Map pan & zoom (wheel + pointer drag)
+  // Map pan & zoom (wheel + pointer drag) + photo pin taps
   let draggingMap = false;
+  let mapMoved = false;
+  let mapDownX = 0, mapDownY = 0;
   let lastPtrX = 0, lastPtrY = 0;
+  function handleMapTap(x, y) {
+    if (!track) return;
+    let hit = null, bestD = Infinity;
+    for (const ph of photos) {
+      if (ph.progress === null) continue;
+      const pt = photoPoint(ph);
+      if (!pt) continue;
+      const p = project(pt.lat, pt.lon);
+      const d = Math.hypot(p.x - x, p.y - y);
+      if (d <= 24 && d < bestD) { hit = ph; bestD = d; }
+    }
+    if (hit) { openPhotoCard(hit, { source: 'pin' }); return; }
+    if (photoPopOpen) closePhotoCard(true); // tapping the map outside the card acts like "계속"
+  }
   mapCanvas.addEventListener('pointerdown', (e) => {
     draggingMap = true;
-    lastPtrX = e.clientX;
-    lastPtrY = e.clientY;
+    mapMoved = false;
+    mapDownX = lastPtrX = e.clientX;
+    mapDownY = lastPtrY = e.clientY;
     mapCanvas.setPointerCapture(e.pointerId);
   });
   mapCanvas.addEventListener('pointermove', (e) => {
@@ -1647,7 +2962,8 @@ html, body {
     const dy = e.clientY - lastPtrY;
     lastPtrX = e.clientX;
     lastPtrY = e.clientY;
-    if (Math.abs(dx) + Math.abs(dy) > 1.5) {
+    if (!mapMoved && Math.hypot(e.clientX - mapDownX, e.clientY - mapDownY) > 5) mapMoved = true;
+    if (mapMoved) {
       if (followCam) {
         followCam = false;
         updateCamUi();
@@ -1658,7 +2974,10 @@ html, body {
       camLon = targetLon = next.lon;
     }
   });
-  mapCanvas.addEventListener('pointerup', () => { draggingMap = false; });
+  mapCanvas.addEventListener('pointerup', (e) => {
+    if (draggingMap && !mapMoved) handleMapTap(e.clientX, e.clientY);
+    draggingMap = false;
+  });
   mapCanvas.addEventListener('pointercancel', () => { draggingMap = false; });
   mapCanvas.addEventListener('wheel', (e) => {
     e.preventDefault();
@@ -1673,7 +2992,10 @@ html, body {
       try {
         const parsed = parseGpxText(String(reader.result || ''), file.name);
         loadTrack(parsed, true);
-        showToast(`${parsed.pts.length.toLocaleString()}개 포인트 불러옴`);
+        const unp = photos.filter(p => p.progress === null).length;
+        showToast(unp > 0
+          ? `${parsed.pts.length.toLocaleString()}개 포인트 · 사진 ${unp}장 위치 재지정 필요`
+          : `${parsed.pts.length.toLocaleString()}개 포인트 불러옴`);
       } catch (err) {
         showToast(err && err.message ? err.message : 'GPX 파일을 읽지 못했어요.');
       }
@@ -1730,7 +3052,9 @@ html, body {
       // Scale speed smoothly so 15x plays a 60-min run in ~40 sec? Wait: exact 15x = 60min / 15 = 4min;
       // Multiply by 3 for snappy visual replay while keeping intuitive label! Or better: direct real ratio × 2
       const advance = (dt * speedMult * 2.5) / track.totalTime;
+      const prevProgress = progress;
       progress = Math.min(1, progress + advance);
+      if (autoPopup) checkPhotoCrossing(prevProgress, progress);
       updateHud(progress);
       drawChart();
       if (progress >= 1) setPlaying(false);
@@ -1754,10 +3078,32 @@ html, body {
   loadTrack(buildSampleTrack(), false);
   // Start sample preview at ~35% so the satellite route + glowing HUD look alive immediately on open!
   progress = 0.35;
+  markPhotosPassed(progress);
+  updatePhotoButton();
   updateHud(progress);
   fitBounds(true);
   drawChart();
   requestAnimationFrame(tick);
+
+  // Read-only hooks for verification / debugging (never changes state)
+  window.gpxReplayDebug = Object.freeze({
+    photos: () => photos.map(p => ({
+      id: p.id, name: p.name, matchType: p.matchType, progress: p.progress, passed: p.passed,
+      exif: p.exif ? { timeLocal: p.exif.timeLocal, offsetMin: p.exif.offsetMin, lat: p.exif.lat, lon: p.exif.lon } : null
+    })),
+    pinScreenPos: (id) => {
+      const ph = photos.find(p => p.id === id);
+      if (!ph) return null;
+      const pt = photoPoint(ph);
+      if (!pt) return null;
+      const p = project(pt.lat, pt.lon);
+      return { x: p.x, y: p.y };
+    },
+    state: () => ({
+      progress, playing, autoPopup, photoPopOpen, placingPhotoId,
+      totalTime: track ? track.totalTime : 0, totalDist: track ? track.totalDist : 0
+    })
+  });
 })();
 </script>
 </body>
