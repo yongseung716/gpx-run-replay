@@ -2345,15 +2345,16 @@ html, body {
     for (const file of files) {
       let url = null;
       try {
-        url = URL.createObjectURL(file);
-        const img = await loadImageEl(url);
-        if (!img) { URL.revokeObjectURL(url); continue; }
+        // Read EXIF first (before any long async work)
         let exif = null;
         try {
           const slice = file.slice(0, Math.min(file.size || 0, 1024 * 1024));
           const buf = await slice.arrayBuffer();
           exif = parseExif(buf);
         } catch (_) { exif = null; }
+        url = URL.createObjectURL(file);
+        const img = await loadImageEl(url);
+        if (!img) { URL.revokeObjectURL(url); continue; }
         const photo = {
           id: ++photoSeq,
           name: file.name || `photo-${photoSeq}.jpg`,
@@ -2400,8 +2401,9 @@ html, body {
   });
   photoInput.addEventListener('change', (e) => {
     const files = e.target.files ? Array.from(e.target.files) : [];
-    e.target.value = '';
-    if (files.length) addPhotoFiles(files);
+    if (!files.length) { e.target.value = ''; return; }
+    // Reset only after finishing: clearing the input early invalidates the File blobs before EXIF is read
+    addPhotoFiles(files).finally(() => { e.target.value = ''; });
   });
   sheetClose.addEventListener('click', closePhotoSheet);
   sheetBackdrop.addEventListener('click', closePhotoSheet);
