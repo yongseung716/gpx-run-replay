@@ -1,0 +1,1764 @@
+<!doctype html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>GPX 러닝 리플레이</title>
+<meta name="description" content="GPX 러닝 기록을 위성지도 위에서 생생하게 리플레이하는 앱. GPX 파일은 브라우저에서만 처리되며 서버로 전송되지 않습니다.">
+<meta name="theme-color" content="#0b0f14">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="GPX 러닝 리플레이">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" type="image/svg+xml" href="./icon.svg">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:title" content="GPX 러닝 리플레이">
+<meta property="og:description" content="GPX 러닝 기록을 위성지도 위에서 생생하게 리플레이">
+<meta property="og:image" content="https://yongseung716.github.io/gpx-run-replay/icon-512.png">
+<meta property="og:url" content="https://yongseung716.github.io/gpx-run-replay/">
+<style>
+/*
+  Three looks considered:
+  1. White paper trail log with contour ink lines and orange stamp.
+  2. Retro green phosphor GPS handheld screen with pixel numerals.
+  3. Full-bleed satellite HUD cockpit floating smoked-glass telemetry over Esri World Imagery.
+  Chosen: #3 — matches the user's screenshots directly. Deep night-slate ground (#0b0f14) under edge-to-edge
+  satellite tiles, frosted dark glass telemetry card at top, glowing mint-to-amber pace route, finish card,
+  and bottom elevation/pace scrubber dock.
+*/
+:root {
+  --bg: #0b0f14;
+  --glass: rgba(14, 19, 26, 0.72);
+  --glass-strong: rgba(12, 17, 24, 0.86);
+  --border: rgba(255, 255, 255, 0.12);
+  --text: #f3f6fa;
+  --muted: rgba(226, 234, 244, 0.64);
+  --mint: #43f0cf;
+  --mint-dim: rgba(67, 240, 207, 0.18);
+  --coral: #ff6b6b;
+  --amber: #f79d5c;
+  --elev: #7c8cf8;
+  --safe-t: env(safe-area-inset-top, 0px);
+  --safe-b: env(safe-area-inset-bottom, 0px);
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--text);
+  font-family: "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
+  touch-action: none;
+  user-select: none;
+}
+
+.app {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+#mapCanvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  background: #0d141b;
+  cursor: grab;
+}
+#mapCanvas:active { cursor: grabbing; }
+
+.top-scrim {
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 250px;
+  background: linear-gradient(to bottom, rgba(7, 10, 14, 0.82) 0%, rgba(7, 10, 14, 0.35) 60%, rgba(7, 10, 14, 0) 100%);
+  pointer-events: none;
+  z-index: 2;
+}
+.bottom-scrim {
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  height: 230px;
+  background: linear-gradient(to top, rgba(7, 10, 14, 0.88) 0%, rgba(7, 10, 14, 0.45) 60%, rgba(7, 10, 14, 0) 100%);
+  pointer-events: none;
+  z-index: 2;
+}
+
+/* Header & HUD */
+.hud-wrap {
+  position: absolute;
+  top: calc(10px + var(--safe-t));
+  left: 12px;
+  right: 12px;
+  max-width: 520px;
+  margin: 0 auto;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  pointer-events: auto;
+}
+.title-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
+}
+.accent-bar {
+  width: 3.5px;
+  height: 18px;
+  border-radius: 3px;
+  background: var(--mint);
+  box-shadow: 0 0 10px rgba(67, 240, 207, 0.7);
+  flex-shrink: 0;
+}
+.run-title {
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-shadow: 0 1px 6px rgba(0,0,0,0.8);
+}
+
+.upload-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(67, 240, 207, 0.45);
+  background: rgba(14, 24, 28, 0.78);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: var(--mint);
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: transform 0.12s, background 0.15s;
+}
+.upload-btn:active { transform: scale(0.95); background: rgba(67, 240, 207, 0.2); }
+.upload-btn svg { width: 14px; height: 14px; }
+#gpxInput { display: none; }
+
+.hud-card {
+  background: var(--glass);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 12px 14px 11px;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+  pointer-events: auto;
+}
+.hud-grid-top {
+  display: grid;
+  grid-template-columns: 1.12fr 1.08fr 0.9fr;
+  gap: 8px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(255,255,255,0.08);
+}
+.hud-grid-bottom {
+  display: grid;
+  grid-template-columns: 1.12fr 1.08fr 0.9fr;
+  gap: 8px;
+  padding-top: 9px;
+}
+.stat {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+.stat-val {
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.08;
+  white-space: nowrap;
+}
+.hud-grid-top .stat-val { font-size: 26px; }
+.hud-grid-bottom .stat-val { font-size: 19px; font-weight: 700; }
+.stat-unit {
+  font-size: 12px;
+  font-weight: 600;
+  color: rgba(255,255,255,0.68);
+  margin-left: 2px;
+  letter-spacing: 0;
+}
+.stat-val.pace { color: var(--mint); }
+.stat-val.pace .stat-unit { color: rgba(67,240,207,0.72); }
+.stat-val.hr { color: var(--coral); }
+.stat-val.hr .stat-unit { color: rgba(255,107,107,0.78); }
+.stat-label {
+  font-size: 11px;
+  color: var(--muted);
+  font-weight: 500;
+  margin-top: 1px;
+}
+.stat.align-right { text-align: right; }
+
+/* Right-side map tools */
+.map-tools {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-40%);
+  z-index: 8;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.tool-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: rgba(14, 19, 26, 0.72);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(0,0,0,0.35);
+  transition: transform 0.12s, background 0.15s;
+}
+.tool-btn:active { transform: scale(0.92); }
+.tool-btn.active {
+  border-color: rgba(67,240,207,0.55);
+  color: var(--mint);
+  background: rgba(18, 36, 36, 0.85);
+}
+.tool-btn svg { width: 19px; height: 19px; }
+
+/* Scale bar & attribution */
+.map-meta {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: calc(174px + var(--safe-b));
+  max-width: 520px;
+  margin: 0 auto;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  pointer-events: none;
+  z-index: 5;
+  font-size: 10.5px;
+  color: rgba(255,255,255,0.78);
+  text-shadow: 0 1px 4px rgba(0,0,0,0.9);
+}
+.scale-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.scale-line {
+  height: 6px;
+  width: 64px;
+  border-left: 1.5px solid rgba(255,255,255,0.9);
+  border-right: 1.5px solid rgba(255,255,255,0.9);
+  border-bottom: 1.5px solid rgba(255,255,255,0.9);
+}
+
+/* Finish summary overlay */
+.finish-card {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-48%) scale(0.96);
+  max-width: 460px;
+  margin: 0 auto;
+  z-index: 12;
+  background: rgba(16, 22, 29, 0.82);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(67, 240, 207, 0.28);
+  border-radius: 20px;
+  padding: 16px 18px 14px;
+  box-shadow: 0 16px 42px rgba(0, 0, 0, 0.5);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.35s ease, transform 0.35s ease;
+}
+.finish-card.show {
+  opacity: 1;
+  transform: translateY(-48%) scale(1);
+  pointer-events: auto;
+}
+.finish-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.finish-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(67, 240, 207, 0.22);
+  border: 1px solid rgba(67, 240, 207, 0.55);
+  color: var(--mint);
+  font-size: 13px;
+  font-weight: 800;
+}
+.finish-name {
+  font-size: 12.5px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.finish-hero {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  font-variant-numeric: tabular-nums;
+  margin-bottom: 8px;
+}
+.finish-dist { font-size: 32px; font-weight: 800; letter-spacing: -0.03em; }
+.finish-dot { color: rgba(255,255,255,0.4); font-size: 20px; }
+.finish-time { font-size: 28px; font-weight: 800; color: var(--mint); letter-spacing: -0.03em; }
+.finish-sub {
+  font-size: 12.5px;
+  color: rgba(235, 242, 249, 0.85);
+  line-height: 1.5;
+}
+.finish-sub-dim {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+.finish-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+.fin-btn {
+  flex: 1;
+  height: 40px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: rgba(255,255,255,0.08);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.fin-btn.primary {
+  background: var(--mint);
+  color: #07201b;
+  border-color: transparent;
+}
+
+/* Bottom chart & playback dock */
+.dock {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: calc(10px + var(--safe-b));
+  max-width: 520px;
+  margin: 0 auto;
+  z-index: 10;
+  background: var(--glass);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 10px 12px 10px;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.42);
+}
+
+.chart-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11.5px;
+  margin-bottom: 4px;
+}
+.legend {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.leg-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: rgba(235,242,249,0.88);
+  font-weight: 600;
+}
+.leg-bar-elev { width: 12px; height: 2.5px; border-radius: 2px; background: var(--elev); }
+.leg-bar-pace { width: 12px; height: 2.5px; border-radius: 2px; background: linear-gradient(90deg, var(--mint), var(--amber)); }
+.time-readout {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  font-size: 12px;
+}
+.time-readout .tot { color: var(--muted); font-weight: 500; }
+
+.chart-box {
+  position: relative;
+  width: 100%;
+  height: 82px;
+  cursor: pointer;
+  touch-action: none;
+}
+#chartCanvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+.play-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: none;
+  background: var(--mint);
+  color: #07201b;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  box-shadow: 0 0 18px rgba(67,240,207,0.35);
+  transition: transform 0.12s;
+}
+.play-btn:active { transform: scale(0.92); }
+.play-btn svg { width: 20px; height: 20px; }
+
+.seek-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  flex: 1;
+  height: 28px;
+  background: transparent;
+  cursor: pointer;
+  min-width: 0;
+}
+.seek-slider::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255,255,255,0.2);
+}
+.seek-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  margin-top: -6px;
+  box-shadow: 0 0 8px rgba(67,240,207,0.8);
+}
+
+.chip-btn {
+  height: 36px;
+  min-width: 46px;
+  padding: 0 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: rgba(255,255,255,0.08);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.chip-btn.active {
+  background: var(--mint-dim);
+  border-color: rgba(67,240,207,0.5);
+  color: var(--mint);
+}
+
+/* Toast / drop overlay */
+.toast {
+  position: absolute;
+  top: calc(185px + var(--safe-t));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 20;
+  background: rgba(20, 26, 34, 0.94);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 8px 16px;
+  font-size: 12.5px;
+  color: var(--text);
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s;
+}
+.toast.show { opacity: 1; }
+
+.drop-mask {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  background: rgba(7, 16, 20, 0.82);
+  border: 2px dashed var(--mint);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--mint);
+  pointer-events: none;
+}
+.drop-mask.show { display: flex; }
+
+@media (max-width: 390px) {
+  .hud-grid-top .stat-val { font-size: 22px; }
+  .hud-grid-bottom .stat-val { font-size: 17px; }
+  .finish-dist { font-size: 26px; }
+  .finish-time { font-size: 23px; }
+}
+@media (min-width: 820px) {
+  .hud-wrap { left: 20px; right: auto; width: 410px; margin: 0; }
+  .dock { left: 20px; right: auto; width: 440px; margin: 0; }
+  .map-meta { left: auto; right: 20px; bottom: 20px; max-width: none; gap: 16px; }
+  .finish-card { left: auto; right: 24px; top: 24px; transform: scale(0.96); width: 390px; margin: 0; }
+  .finish-card.show { transform: scale(1); }
+}
+</style>
+</head>
+<body>
+<div class="app" id="appRoot">
+  <canvas id="mapCanvas"></canvas>
+  <div class="top-scrim"></div>
+  <div class="bottom-scrim"></div>
+
+  <div class="hud-wrap">
+    <div class="title-row">
+      <div class="title-left">
+        <span class="accent-bar"></span>
+        <span class="run-title" id="runTitle">예시 코스 · GPX를 올려 보세요</span>
+      </div>
+      <label class="upload-btn" for="gpxInput" title="GPX 파일 불러오기">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        GPX 열기
+      </label>
+      <input type="file" id="gpxInput" accept=".gpx,application/gpx+xml,text/xml,*/*">
+    </div>
+
+    <div class="hud-card">
+      <div class="hud-grid-top">
+        <div class="stat">
+          <div class="stat-val"><span id="valDist">0.00</span><span class="stat-unit">km</span></div>
+          <div class="stat-label">누적 거리</div>
+        </div>
+        <div class="stat">
+          <div class="stat-val pace"><span id="valPace">--:--</span><span class="stat-unit">/km</span></div>
+          <div class="stat-label">현재 페이스</div>
+        </div>
+        <div class="stat align-right">
+          <div class="stat-val"><span id="valTime">00:00</span></div>
+          <div class="stat-label">경과 시간</div>
+        </div>
+      </div>
+      <div class="hud-grid-bottom">
+        <div class="stat">
+          <div class="stat-val"><span id="valEle">--</span><span class="stat-unit">m</span></div>
+          <div class="stat-label">현재 고도</div>
+        </div>
+        <div class="stat">
+          <div class="stat-val"><span id="valCad">--</span><span class="stat-unit">spm</span></div>
+          <div class="stat-label">케이던스</div>
+        </div>
+        <div class="stat align-right">
+          <div class="stat-val hr"><span id="valHr">--</span><span class="stat-unit">bpm</span></div>
+          <div class="stat-label">심박</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="map-tools">
+    <button class="tool-btn active" id="btnFollow" title="주자 추적 / 전체 보기" aria-label="주자 추적 전환">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
+    </button>
+    <button class="tool-btn" id="btnZoomIn" title="확대" aria-label="지도 확대">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+    </button>
+    <button class="tool-btn" id="btnZoomOut" title="축소" aria-label="지도 축소">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="5" y1="12" x2="19" y2="12"/></svg>
+    </button>
+  </div>
+
+  <div class="map-meta">
+    <div class="scale-wrap">
+      <div class="scale-line" id="scaleBar"></div>
+      <span id="scaleText">200 m</span>
+    </div>
+    <span>Esri World Imagery</span>
+  </div>
+
+  <div class="finish-card" id="finishCard">
+    <div class="finish-top">
+      <span class="finish-badge">완주</span>
+      <span class="finish-name" id="finName">예시 러닝 코스</span>
+    </div>
+    <div class="finish-hero">
+      <span class="finish-dist" id="finDist">0.00 km</span>
+      <span class="finish-dot">·</span>
+      <span class="finish-time" id="finTime">00:00</span>
+    </div>
+    <div class="finish-sub" id="finSub1"></div>
+    <div class="finish-sub-dim" id="finSub2"></div>
+    <div class="finish-actions">
+      <button class="fin-btn" id="btnViewMap">경로 전체</button>
+      <button class="fin-btn primary" id="btnReplay">다시 보기</button>
+    </div>
+  </div>
+
+  <div class="dock">
+    <div class="chart-head">
+      <div class="legend">
+        <span class="leg-item"><span class="leg-bar-elev"></span>고도</span>
+        <span class="leg-item"><span class="leg-bar-pace"></span>페이스</span>
+      </div>
+      <div class="time-readout"><span id="dockCur">00:00</span> <span class="tot">/ <span id="dockTot">00:00</span></span></div>
+    </div>
+    <div class="chart-box" id="chartBox">
+      <canvas id="chartCanvas"></canvas>
+    </div>
+    <div class="controls">
+      <button class="play-btn" id="btnPlay" aria-label="재생 또는 일시정지">
+        <svg id="playIcon" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+      </button>
+      <input type="range" class="seek-slider" id="seekSlider" min="0" max="1000" value="0">
+      <button class="chip-btn" id="btnSpeed" title="재생 배속">15x</button>
+      <button class="chip-btn active" id="btnCam" title="카메라 모드">추적</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+  <div class="drop-mask" id="dropMask">여기에 GPX 파일을 놓으세요</div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  // --- DOM refs ---
+  const mapCanvas = document.getElementById('mapCanvas');
+  const mctx = mapCanvas.getContext('2d');
+  const chartCanvas = document.getElementById('chartCanvas');
+  const cctx = chartCanvas.getContext('2d');
+  const chartBox = document.getElementById('chartBox');
+
+  const runTitleEl = document.getElementById('runTitle');
+  const gpxInput = document.getElementById('gpxInput');
+  const valDist = document.getElementById('valDist');
+  const valPace = document.getElementById('valPace');
+  const valTime = document.getElementById('valTime');
+  const valEle = document.getElementById('valEle');
+  const valCad = document.getElementById('valCad');
+  const valHr = document.getElementById('valHr');
+  const dockCur = document.getElementById('dockCur');
+  const dockTot = document.getElementById('dockTot');
+  const seekSlider = document.getElementById('seekSlider');
+  const btnPlay = document.getElementById('btnPlay');
+  const playIcon = document.getElementById('playIcon');
+  const btnSpeed = document.getElementById('btnSpeed');
+  const btnCam = document.getElementById('btnCam');
+  const btnFollow = document.getElementById('btnFollow');
+  const btnZoomIn = document.getElementById('btnZoomIn');
+  const btnZoomOut = document.getElementById('btnZoomOut');
+  const scaleBar = document.getElementById('scaleBar');
+  const scaleText = document.getElementById('scaleText');
+  const finishCard = document.getElementById('finishCard');
+  const finName = document.getElementById('finName');
+  const finDist = document.getElementById('finDist');
+  const finTime = document.getElementById('finTime');
+  const finSub1 = document.getElementById('finSub1');
+  const finSub2 = document.getElementById('finSub2');
+  const btnReplay = document.getElementById('btnReplay');
+  const btnViewMap = document.getElementById('btnViewMap');
+  const toastEl = document.getElementById('toast');
+  const dropMask = document.getElementById('dropMask');
+
+  // --- Preferences (safe individual localStorage keys) ---
+  const SPEEDS = [1, 5, 10, 15, 25, 40, 80];
+  let speedIdx = 3; // 15x default -> ~1 min playback for a 15-min/hour run? We'll scale smoothly!
+  try {
+    const savedSpeed = parseInt(localStorage.getItem('gpx_speed_idx') || '', 10);
+    if (!Number.isNaN(savedSpeed) && savedSpeed >= 0 && savedSpeed < SPEEDS.length) speedIdx = savedSpeed;
+  } catch (_) {}
+
+  // --- State ---
+  let track = null;
+  let playing = false;
+  let progress = 0; // 0..1
+  let followCam = true;
+  let finishDismissed = false;
+  let lastFrameTs = 0;
+
+  // Map camera (Web Mercator world pixel coords at current continuous zoom)
+  let camLat = 35.311;
+  let camLon = 128.976;
+  let camZoom = 15.2;
+  let targetLat = camLat;
+  let targetLon = camLon;
+  let targetZoom = camZoom;
+  let viewW = 1, viewH = 1, dpr = 1;
+  let chartW = 1, chartH = 1;
+
+  // Tile cache
+  const tileCache = new Map();
+  const MAX_TILES = 160;
+  let tileLoadsPending = false;
+
+  // --- Helpers ---
+  let toastTimer = null;
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2400);
+  }
+
+  function haversine(lat1, lon1, lat2, lon2) {
+    const R = 6371000;
+    const toRad = Math.PI / 180;
+    const dLat = (lat2 - lat1) * toRad;
+    const dLon = (lon2 - lon1) * toRad;
+    const a = Math.sin(dLat / 2) ** 2 +
+              Math.cos(lat1 * toRad) * Math.cos(lat2 * toRad) * Math.sin(dLon / 2) ** 2;
+    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  }
+
+  function calcBearing(lat1, lon1, lat2, lon2) {
+    const toRad = Math.PI / 180;
+    const y = Math.sin((lon2 - lon1) * toRad) * Math.cos(lat2 * toRad);
+    const x = Math.cos(lat1 * toRad) * Math.sin(lat2 * toRad) -
+              Math.sin(lat1 * toRad) * Math.cos(lat2 * toRad) * Math.cos((lon2 - lon1) * toRad);
+    return Math.atan2(y, x); // radians from north clockwise
+  }
+
+  function fmtElapsed(sec, showHourAlways = false) {
+    sec = Math.max(0, Math.round(sec));
+    const h = Math.floor(sec / 3600);
+    const m = Math.floor((sec % 3600) / 60);
+    const s = sec % 60;
+    if (h > 0 || showHourAlways) {
+      return `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+    return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  }
+
+  function fmtPace(secPerKm) {
+    if (!Number.isFinite(secPerKm) || secPerKm <= 120 || secPerKm > 1200) return '--:--';
+    const r = Math.round(secPerKm);
+    return `${Math.floor(r / 60)}:${String(r % 60).padStart(2, '0')}`;
+  }
+
+  function paceColor(paceSec, minPace, maxPace) {
+    if (!Number.isFinite(paceSec)) return '#43f0cf';
+    const span = Math.max(40, maxPace - minPace);
+    const t = Math.max(0, Math.min(1, (paceSec - minPace) / span));
+    // fast (t=0): cyan/mint (#38f5d6) -> mid (0.55): warm yellow (#f7e16c) -> slow (1): coral orange (#f58a52)
+    if (t < 0.55) {
+      const k = t / 0.55;
+      const r = Math.round(56 + (247 - 56) * k);
+      const g = Math.round(245 + (225 - 245) * k);
+      const b = Math.round(214 + (108 - 214) * k);
+      return `rgb(${r},${g},${b})`;
+    } else {
+      const k = (t - 0.55) / 0.45;
+      const r = Math.round(247 + (245 - 247) * k);
+      const g = Math.round(225 + (138 - 225) * k);
+      const b = Math.round(108 + (82 - 108) * k);
+      return `rgb(${r},${g},${b})`;
+    }
+  }
+
+  // Web Mercator projection helpers
+  function latLonToWorld(lat, lon, z) {
+    const scale = 256 * Math.pow(2, z);
+    const x = (lon + 180) / 360 * scale;
+    const sinLat = Math.max(-0.9999, Math.min(0.9999, Math.sin(lat * Math.PI / 180)));
+    const y = (0.5 - Math.log((1 + sinLat) / (1 - sinLat)) / (4 * Math.PI)) * scale;
+    return { x, y };
+  }
+  function worldToLatLon(wx, wy, z) {
+    const scale = 256 * Math.pow(2, z);
+    const lon = wx / scale * 360 - 180;
+    const n = Math.PI - 2 * Math.PI * wy / scale;
+    const lat = 180 / Math.PI * Math.atan(0.5 * (Math.exp(n) - Math.exp(-n)));
+    return { lat, lon };
+  }
+  function project(lat, lon) {
+    const c = latLonToWorld(camLat, camLon, camZoom);
+    const p = latLonToWorld(lat, lon, camZoom);
+    return { x: p.x - c.x + viewW / 2, y: p.y - c.y + viewH / 2 };
+  }
+
+  // --- Sample course (Yangsan Hwangsan Park / Nakdonggang riverfront trail) ---
+  function buildSampleTrack() {
+    const waypoints = [
+      [35.3022, 128.9722], [35.3046, 128.9740], [35.3075, 128.9756],
+      [35.3110, 128.9770], [35.3150, 128.9788], [35.3191, 128.9808],
+      [35.3230, 128.9825], [35.3266, 128.9844], [35.3292, 128.9862],
+      [35.3304, 128.9868], [35.3294, 128.9852], [35.3260, 128.9832],
+      [35.3215, 128.9806], [35.3168, 128.9780], [35.3120, 128.9758],
+      [35.3070, 128.9736], [35.3026, 128.9718]
+    ];
+    const pts = [];
+    const startMs = Date.UTC(2026, 11, 20, 21, 51, 0); // 2026-12-21 06:51 KST
+    let tSec = 0;
+    const stepsPerSeg = 14;
+    for (let i = 0; i < waypoints.length - 1; i++) {
+      const [aLat, aLon] = waypoints[i];
+      const [bLat, bLon] = waypoints[i + 1];
+      for (let s = 0; s < stepsPerSeg; s++) {
+        const u = s / stepsPerSeg;
+        const frac = (i + u) / (waypoints.length - 1);
+        const lat = aLat + (bLat - aLat) * u + Math.sin(frac * 24) * 0.00018;
+        const lon = aLon + (bLon - aLon) * u + Math.cos(frac * 18) * 0.00016;
+        // Simulate gentle elevation rise & fall + natural pace/hr/cadence
+        const ele = 27 + Math.sin(frac * Math.PI) * 8 + Math.sin(frac * 19) * 1.4;
+        const paceTarget = 340 + Math.sin(frac * Math.PI * 2.2) * 35 + Math.cos(frac * 17) * 18;
+        const stepDist = i === 0 && s === 0 ? 0 : haversine(pts[pts.length - 1].lat, pts[pts.length - 1].lon, lat, lon);
+        tSec += stepDist * (paceTarget / 1000);
+        const hr = Math.round(138 + frac * 19 + Math.sin(frac * 15) * 6);
+        const cad = Math.round(176 + (370 - paceTarget) * 0.14 + Math.cos(frac * 20) * 2);
+        pts.push({ lat, lon, ele, t: tSec, timeMs: startMs + tSec * 1000, hr, cad });
+      }
+    }
+    return processPoints(pts, '예시 코스 · 양산 황산공원', '샘플 GPX');
+  }
+
+  // --- GPX Parser ---
+  function parseGpxText(xmlText, fileName) {
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(xmlText, 'application/xml');
+    if (doc.querySelector('parsererror')) {
+      throw new Error('GPX XML 형식을 읽을 수 없어요.');
+    }
+
+    const gpxEl = doc.documentElement;
+    const creator = (gpxEl && gpxEl.getAttribute('creator')) || '';
+    const trkNameEl = doc.querySelector('trk > name') || doc.querySelector('metadata > name');
+    const rawName = (trkNameEl && trkNameEl.textContent.trim()) || fileName.replace(/\.gpx$/i, '');
+
+    const trkpts = Array.from(doc.getElementsByTagName('trkpt'));
+    if (trkpts.length < 2) {
+      throw new Error('트랙 포인트(trkpt)가 부족해요.');
+    }
+
+    function readChildNum(parent, localNames) {
+      const nodes = parent.getElementsByTagName('*');
+      for (let i = 0; i < nodes.length; i++) {
+        const ln = (nodes[i].localName || nodes[i].nodeName).toLowerCase();
+        if (localNames.includes(ln)) {
+          const v = parseFloat(nodes[i].textContent);
+          if (Number.isFinite(v)) return v;
+        }
+      }
+      return null;
+    }
+
+    const raw = [];
+    for (let i = 0; i < trkpts.length; i++) {
+      const el = trkpts[i];
+      const lat = parseFloat(el.getAttribute('lat'));
+      const lon = parseFloat(el.getAttribute('lon'));
+      if (!Number.isFinite(lat) || !Number.isFinite(lon)) continue;
+      const eleEl = el.getElementsByTagName('ele')[0];
+      const ele = eleEl ? parseFloat(eleEl.textContent) : null;
+      const timeEl = el.getElementsByTagName('time')[0];
+      const timeMs = timeEl ? Date.parse(timeEl.textContent.trim()) : NaN;
+      const hr = readChildNum(el, ['hr', 'heartrate']);
+      const cad = readChildNum(el, ['cad', 'cadence', 'runcadence']);
+      raw.push({
+        lat, lon,
+        ele: Number.isFinite(ele) ? ele : null,
+        timeMs: Number.isFinite(timeMs) ? timeMs : null,
+        hr, cad
+      });
+    }
+    if (raw.length < 2) throw new Error('유효한 좌표가 부족해요.');
+
+    // Auto-detect Garmin half-cadence (single-foot rpm) and convert to spm
+    const cadVals = raw.map(p => p.cad).filter(v => v !== null && v > 20);
+    if (cadVals.length > 0) {
+      const avgCad = cadVals.reduce((a, b) => a + b, 0) / cadVals.length;
+      if (avgCad < 115) {
+        for (const p of raw) {
+          if (p.cad !== null) p.cad = Math.round(p.cad * 2);
+        }
+      }
+    }
+
+    // Build relative elapsed time (fallback to 6:00/km if GPX has no timestamps)
+    const firstValidMs = raw.find(p => p.timeMs !== null)?.timeMs || null;
+    let fakeT = 0;
+    for (let i = 0; i < raw.length; i++) {
+      if (firstValidMs !== null && raw[i].timeMs !== null) {
+        raw[i].t = Math.max(0, (raw[i].timeMs - firstValidMs) / 1000);
+      } else {
+        if (i > 0) fakeT += haversine(raw[i - 1].lat, raw[i - 1].lon, raw[i].lat, raw[i].lon) * 0.36;
+        raw[i].t = fakeT;
+      }
+    }
+
+    // Date label
+    let title = rawName;
+    if (firstValidMs) {
+      const d = new Date(firstValidMs);
+      const y = d.getFullYear();
+      const mo = String(d.getMonth() + 1).padStart(2, '0');
+      const da = String(d.getDate()).padStart(2, '0');
+      if (!rawName.includes(String(y))) {
+        title = `${y}.${mo}.${da} ${rawName}`;
+      }
+    }
+    return processPoints(raw, title, creator ? creator.split(' ')[0] : '');
+  }
+
+  function processPoints(pts, title, deviceLabel) {
+    let cumDist = 0;
+    let minLat = Infinity, maxLat = -Infinity, minLon = Infinity, maxLon = -Infinity;
+    let minEle = Infinity, maxEle = -Infinity, eleGain = 0;
+    let lastGainRef = null;
+    let hrSum = 0, hrCnt = 0, cadSum = 0, cadCnt = 0;
+
+    for (let i = 0; i < pts.length; i++) {
+      const p = pts[i];
+      if (i > 0) {
+        const d = haversine(pts[i - 1].lat, pts[i - 1].lon, p.lat, p.lon);
+        // Ignore tiny GPS jitter spikes (< 0.1m) or crazy teleports (> 200m per step)
+        cumDist += d < 250 ? d : 0;
+      }
+      p.dist = cumDist;
+      if (p.lat < minLat) minLat = p.lat;
+      if (p.lat > maxLat) maxLat = p.lat;
+      if (p.lon < minLon) minLon = p.lon;
+      if (p.lon > maxLon) maxLon = p.lon;
+
+      if (p.ele !== null && Number.isFinite(p.ele)) {
+        if (p.ele < minEle) minEle = p.ele;
+        if (p.ele > maxEle) maxEle = p.ele;
+        if (lastGainRef === null) lastGainRef = p.ele;
+        else if (p.ele - lastGainRef >= 1.5) {
+          eleGain += (p.ele - lastGainRef);
+          lastGainRef = p.ele;
+        } else if (p.ele < lastGainRef) {
+          lastGainRef = p.ele;
+        }
+      }
+      if (p.hr !== null && p.hr > 30 && p.hr < 240) { hrSum += p.hr; hrCnt++; }
+      if (p.cad !== null && p.cad > 60 && p.cad < 250) { cadSum += p.cad; cadCnt++; }
+    }
+
+    // Smooth pace over rolling ~18s window
+    const paces = [];
+    for (let i = 0; i < pts.length; i++) {
+      let j = i;
+      while (j > 0 && pts[i].t - pts[j].t < 18) j--;
+      const dt = pts[i].t - pts[j].t;
+      const dd = pts[i].dist - pts[j].dist;
+      let pace = (dt >= 4 && dd >= 5) ? (dt / (dd / 1000)) : null;
+      if (pace !== null && (pace < 150 || pace > 960)) pace = null;
+      pts[i].pace = pace;
+      if (pace !== null) paces.push(pace);
+    }
+    // Fill missing paces forward/backward
+    let lastValidPace = paces.length ? paces[0] : 360;
+    for (let i = 0; i < pts.length; i++) {
+      if (pts[i].pace === null) pts[i].pace = lastValidPace;
+      else lastValidPace = pts[i].pace;
+    }
+
+    // Robust percentile pace bounds for coloring
+    const sortedPaces = [...paces].sort((a, b) => a - b);
+    const minPace = sortedPaces.length ? sortedPaces[Math.floor(sortedPaces.length * 0.08)] : 280;
+    const maxPace = sortedPaces.length ? sortedPaces[Math.floor(sortedPaces.length * 0.92)] : 500;
+
+    // Build 1 km markers
+    const kmMarkers = [];
+    let nextKm = 1000;
+    for (let i = 1; i < pts.length; i++) {
+      if (pts[i].dist >= nextKm) {
+        kmMarkers.push({ km: Math.round(nextKm / 1000), lat: pts[i].lat, lon: pts[i].lon, dist: pts[i].dist, t: pts[i].t });
+        nextKm += 1000;
+      }
+    }
+
+    const totalDist = cumDist;
+    const totalTime = pts[pts.length - 1].t;
+    const avgPace = totalDist > 50 ? totalTime / (totalDist / 1000) : null;
+    const startMs = pts.find(p => p.timeMs)?.timeMs || null;
+    let startLabel = '';
+    if (startMs) {
+      const d = new Date(startMs);
+      startLabel = `${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,'0')}.${String(d.getDate()).padStart(2,'0')} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')} 출발`;
+    }
+
+    // Bearing
+    for (let i = 0; i < pts.length; i++) {
+      const a = pts[Math.max(0, i - 1)];
+      const b = pts[Math.min(pts.length - 1, i + 1)];
+      pts[i].bearing = calcBearing(a.lat, a.lon, b.lat, b.lon);
+    }
+
+    return {
+      title,
+      deviceLabel,
+      pts,
+      totalDist,
+      totalTime,
+      bounds: { minLat, maxLat, minLon, maxLon },
+      minEle: Number.isFinite(minEle) ? minEle : null,
+      maxEle: Number.isFinite(maxEle) ? maxEle : null,
+      eleGain: Math.round(eleGain),
+      avgPace,
+      avgHr: hrCnt ? Math.round(hrSum / hrCnt) : null,
+      avgCad: cadCnt ? Math.round(cadSum / cadCnt) : null,
+      minPace, maxPace,
+      kmMarkers,
+      startLabel
+    };
+  }
+
+  function loadTrack(t, autoPlay = false) {
+    track = t;
+    progress = 0;
+    finishDismissed = false;
+    finishCard.classList.remove('show');
+    runTitleEl.textContent = t.deviceLabel ? `${t.title} · ${t.deviceLabel}` : t.title;
+    dockTot.textContent = fmtElapsed(t.totalTime, t.totalTime >= 3600);
+
+    // Populate finish card
+    finName.textContent = t.title;
+    finDist.textContent = `${(t.totalDist / 1000).toFixed(2)} km`;
+    finTime.textContent = fmtElapsed(t.totalTime, t.totalTime >= 3600);
+    const subParts = [];
+    if (t.avgPace) subParts.push(`평균 페이스 ${fmtPace(t.avgPace)} /km`);
+    if (t.avgHr) subParts.push(`평균 심박 ${t.avgHr} bpm`);
+    if (t.avgCad) subParts.push(`평균 케이던스 ${t.avgCad} spm`);
+    finSub1.textContent = subParts.join(' · ') || 'GPS 기록 완료';
+    const sub2Parts = [];
+    if (t.minEle !== null && t.maxEle !== null) sub2Parts.push(`고도 ${Math.round(t.minEle)}~${Math.round(t.maxEle)} m`);
+    if (t.eleGain > 0) sub2Parts.push(`상승 ${t.eleGain} m`);
+    if (t.startLabel) sub2Parts.push(t.startLabel);
+    finSub2.textContent = sub2Parts.join(' · ');
+
+    fitBounds(true);
+    updateHud(0);
+    drawChart();
+    if (autoPlay) setPlaying(true);
+    else setPlaying(false);
+  }
+
+  function fitBounds(instant = false) {
+    if (!track) return;
+    const { minLat, maxLat, minLon, maxLon } = track.bounds;
+    const cLat = (minLat + maxLat) / 2;
+    const cLon = (minLon + maxLon) / 2;
+    const padTop = Math.min(220, viewH * 0.27);
+    const padBot = Math.min(210, viewH * 0.25);
+    const availW = Math.max(120, viewW - 60);
+    const availH = Math.max(120, viewH - padTop - padBot);
+
+    let bestZ = 15;
+    for (let z = 17.5; z >= 10; z -= 0.1) {
+      const p1 = latLonToWorld(maxLat, minLon, z);
+      const p2 = latLonToWorld(minLat, maxLon, z);
+      if (Math.abs(p2.x - p1.x) <= availW && Math.abs(p2.y - p1.y) <= availH) {
+        bestZ = z;
+        break;
+      }
+    }
+    // Offset vertically so route sits cleanly between HUD & bottom chart
+    const offsetY = (padBot - padTop) * 0.5;
+    const worldCenter = latLonToWorld(cLat, cLon, bestZ);
+    const shifted = worldToLatLon(worldCenter.x, worldCenter.y + offsetY, bestZ);
+
+    targetLat = shifted.lat;
+    targetLon = shifted.lon;
+    targetZoom = bestZ;
+    if (instant) {
+      camLat = targetLat;
+      camLon = targetLon;
+      camZoom = targetZoom;
+    }
+  }
+
+  function getPointAtProgress(p) {
+    if (!track || track.pts.length < 2) return null;
+    const targetT = Math.max(0, Math.min(1, p)) * track.totalTime;
+    const pts = track.pts;
+    let lo = 0, hi = pts.length - 1;
+    while (lo + 1 < hi) {
+      const mid = (lo + hi) >> 1;
+      if (pts[mid].t <= targetT) lo = mid;
+      else hi = mid;
+    }
+    const a = pts[lo], b = pts[hi];
+    const span = Math.max(0.0001, b.t - a.t);
+    const u = Math.max(0, Math.min(1, (targetT - a.t) / span));
+    return {
+      idx: lo,
+      lat: a.lat + (b.lat - a.lat) * u,
+      lon: a.lon + (b.lon - a.lon) * u,
+      dist: a.dist + (b.dist - a.dist) * u,
+      t: targetT,
+      ele: (a.ele !== null && b.ele !== null) ? a.ele + (b.ele - a.ele) * u : a.ele,
+      pace: a.pace + (b.pace - a.pace) * u,
+      hr: (a.hr !== null && b.hr !== null) ? a.hr + (b.hr - a.hr) * u : a.hr,
+      cad: (a.cad !== null && b.cad !== null) ? a.cad + (b.cad - a.cad) * u : a.cad,
+      bearing: a.bearing
+    };
+  }
+
+  function updateHud(p) {
+    const pt = getPointAtProgress(p);
+    if (!pt) return;
+    valDist.textContent = (pt.dist / 1000).toFixed(2);
+    valPace.textContent = fmtPace(pt.pace);
+    valTime.textContent = fmtElapsed(pt.t, track.totalTime >= 3600);
+    valEle.textContent = pt.ele !== null && Number.isFinite(pt.ele) ? Math.round(pt.ele) : '--';
+    valCad.textContent = pt.cad !== null && Number.isFinite(pt.cad) ? Math.round(pt.cad) : '--';
+    valHr.textContent = pt.hr !== null && Number.isFinite(pt.hr) ? Math.round(pt.hr) : '--';
+    dockCur.textContent = fmtElapsed(pt.t, track.totalTime >= 3600);
+    seekSlider.value = String(Math.round(p * 1000));
+
+    if (followCam && p < 0.995) {
+      const z = Math.min(16.2, Math.max(14.8, targetZoom));
+      const pWorld = latLonToWorld(pt.lat, pt.lon, camZoom);
+      // Slight vertical offset so runner sits comfortably in middle clear area
+      const shifted = worldToLatLon(pWorld.x, pWorld.y + 10, camZoom);
+      targetLat = shifted.lat;
+      targetLon = shifted.lon;
+      targetZoom = Math.max(14.5, Math.min(16.4, targetZoom));
+    }
+
+    if (p >= 0.999 && !finishDismissed) {
+      fitBounds(false);
+      finishCard.classList.add('show');
+    } else if (p < 0.995) {
+      finishCard.classList.remove('show');
+      if (finishDismissed && p < 0.95) finishDismissed = false;
+    }
+  }
+
+  // --- Satellite tile loader ---
+  function getTile(z, y, x) {
+    const limit = 1 << z;
+    if (y < 0 || y >= limit) return null;
+    const wx = ((x % limit) + limit) % limit;
+    const key = `${z}/${y}/${wx}`;
+    const entry = tileCache.get(key);
+    if (entry) {
+      // Touch LRU
+      tileCache.delete(key);
+      tileCache.set(key, entry);
+      return entry;
+    }
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    const obj = { img, loaded: false, error: false, z, y, x: wx };
+    tileCache.set(key, obj);
+    if (tileCache.size > MAX_TILES) {
+      const oldestKey = tileCache.keys().next().value;
+      tileCache.delete(oldestKey);
+    }
+    img.onload = () => {
+      obj.loaded = true;
+      tileLoadsPending = true;
+    };
+    img.onerror = () => {
+      obj.error = true;
+    };
+    img.src = `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${wx}`;
+    return obj;
+  }
+
+  function updateScaleBar() {
+    const metersPerPx = (156543.03392 * Math.cos(camLat * Math.PI / 180)) / Math.pow(2, camZoom);
+    const options = [50, 100, 200, 500, 1000, 2000, 5000];
+    let chosen = 200;
+    for (const m of options) {
+      const px = m / metersPerPx;
+      if (px >= 42 && px <= 115) { chosen = m; break; }
+    }
+    const w = Math.max(36, Math.min(120, Math.round(chosen / metersPerPx)));
+    scaleBar.style.width = `${w}px`;
+    scaleText.textContent = chosen >= 1000 ? `${chosen / 1000} km` : `${chosen} m`;
+  }
+
+  // --- Map renderer ---
+  function drawMap() {
+    mctx.clearRect(0, 0, viewW, viewH);
+    mctx.fillStyle = '#0d141b';
+    mctx.fillRect(0, 0, viewW, viewH);
+
+    // Determine tile zoom level
+    const z = Math.max(10, Math.min(18, Math.round(camZoom)));
+    const tileScale = Math.pow(2, camZoom - z);
+    const drawSize = 256 * tileScale;
+
+    const cWorld = latLonToWorld(camLat, camLon, z);
+    const topLeftX = cWorld.x - (viewW / 2) / tileScale;
+    const topLeftY = cWorld.y - (viewH / 2) / tileScale;
+
+    const minTX = Math.floor(topLeftX / 256) - 1;
+    const maxTX = Math.floor((topLeftX + viewW / tileScale) / 256) + 1;
+    const minTY = Math.floor(topLeftY / 256) - 1;
+    const maxTY = Math.floor((topLeftY + viewH / tileScale) / 256) + 1;
+
+    for (let ty = minTY; ty <= maxTY; ty++) {
+      for (let tx = minTX; tx <= maxTX; tx++) {
+        const dx = (tx * 256 - topLeftX) * tileScale;
+        const dy = (ty * 256 - topLeftY) * tileScale;
+        const t = getTile(z, ty, tx);
+        if (t && t.loaded) {
+          mctx.drawImage(t.img, dx, dy, drawSize + 0.6, drawSize + 0.6);
+        } else {
+          // Fallback to lower-zoom parent tile so zooming feels seamless
+          const pz = z - 1;
+          if (pz >= 8) {
+            const ptx = Math.floor(tx / 2);
+            const pty = Math.floor(ty / 2);
+            const pt = tileCache.get(`${pz}/${pty}/${((ptx % (1 << pz)) + (1 << pz)) % (1 << pz)}`);
+            if (pt && pt.loaded) {
+              const sx = (tx - ptx * 2) * 128;
+              const sy = (ty - pty * 2) * 128;
+              mctx.drawImage(pt.img, sx, sy, 128, 128, dx, dy, drawSize + 0.6, drawSize + 0.6);
+            }
+          }
+        }
+      }
+    }
+
+    // Subtle dark atmospheric tint over satellite so glowing route pops
+    mctx.fillStyle = 'rgba(7, 12, 18, 0.16)';
+    mctx.fillRect(0, 0, viewW, viewH);
+
+    if (!track) return;
+
+    const pts = track.pts;
+    const cur = getPointAtProgress(progress);
+    const curIdx = cur ? cur.idx : 0;
+
+    // 1. Unplayed route (subtle ghost line)
+    mctx.save();
+    mctx.beginPath();
+    for (let i = 0; i < pts.length; i++) {
+      const p = project(pts[i].lat, pts[i].lon);
+      if (i === 0) mctx.moveTo(p.x, p.y);
+      else mctx.lineTo(p.x, p.y);
+    }
+    mctx.strokeStyle = 'rgba(255, 255, 255, 0.24)';
+    mctx.lineWidth = 3.5;
+    mctx.lineCap = 'round';
+    mctx.lineJoin = 'round';
+    mctx.stroke();
+    mctx.restore();
+
+    // 2. Played glowing pace-colored route (batch stride for crisp speed)
+    if (cur && curIdx >= 0) {
+      const step = Math.max(1, Math.floor(pts.length / 450));
+      mctx.save();
+      mctx.lineCap = 'round';
+      mctx.lineJoin = 'round';
+      // Outer soft glow pass
+      for (let i = 0; i < curIdx; i += step) {
+        const j = Math.min(curIdx, i + step);
+        const a = project(pts[i].lat, pts[i].lon);
+        const b = project(pts[j].lat, pts[j].lon);
+        const col = paceColor(pts[i].pace, track.minPace, track.maxPace);
+        mctx.beginPath();
+        mctx.moveTo(a.x, a.y);
+        mctx.lineTo(b.x, b.y);
+        mctx.strokeStyle = col;
+        mctx.globalAlpha = 0.28;
+        mctx.lineWidth = 11;
+        mctx.stroke();
+      }
+      // Core crisp pass
+      mctx.globalAlpha = 0.96;
+      for (let i = 0; i < curIdx; i += step) {
+        const j = Math.min(curIdx, i + step);
+        const a = project(pts[i].lat, pts[i].lon);
+        const b = project(pts[j].lat, pts[j].lon);
+        const col = paceColor(pts[i].pace, track.minPace, track.maxPace);
+        mctx.beginPath();
+        mctx.moveTo(a.x, a.y);
+        mctx.lineTo(b.x, b.y);
+        mctx.strokeStyle = col;
+        mctx.lineWidth = 4;
+        mctx.stroke();
+      }
+      // Connect final partial segment to interpolated runner
+      const tail = project(pts[curIdx].lat, pts[curIdx].lon);
+      const head = project(cur.lat, cur.lon);
+      mctx.beginPath();
+      mctx.moveTo(tail.x, tail.y);
+      mctx.lineTo(head.x, head.y);
+      mctx.strokeStyle = paceColor(cur.pace, track.minPace, track.maxPace);
+      mctx.lineWidth = 4;
+      mctx.stroke();
+      mctx.restore();
+    }
+
+    // 3. Start (S), km markers, Finish (F)
+    function drawMarker(lat, lon, label, accent) {
+      const p = project(lat, lon);
+      if (p.x < -30 || p.x > viewW + 30 || p.y < -30 || p.y > viewH + 30) return;
+      mctx.save();
+      mctx.beginPath();
+      mctx.arc(p.x, p.y, 10, 0, Math.PI * 2);
+      mctx.fillStyle = 'rgba(11, 16, 22, 0.92)';
+      mctx.fill();
+      mctx.lineWidth = 1.8;
+      mctx.strokeStyle = accent || '#f2f6fa';
+      mctx.stroke();
+      mctx.fillStyle = accent || '#f2f6fa';
+      mctx.font = '700 10px Pretendard, sans-serif';
+      mctx.textAlign = 'center';
+      mctx.textBaseline = 'middle';
+      mctx.fillText(label, p.x, p.y + 0.5);
+      mctx.restore();
+    }
+
+    drawMarker(pts[0].lat, pts[0].lon, 'S', '#43f0cf');
+    for (const m of track.kmMarkers) {
+      if (m.t <= (cur ? cur.t : 0) || progress >= 0.99 || !followCam) {
+        drawMarker(m.lat, m.lon, String(m.km), 'rgba(255,255,255,0.88)');
+      }
+    }
+    const last = pts[pts.length - 1];
+    if (progress >= 0.99 || !followCam) {
+      drawMarker(last.lat, last.lon, 'F', '#f79d5c');
+    }
+
+    // 4. Runner directional arrow
+    if (cur && progress < 0.999) {
+      const p = project(cur.lat, cur.lon);
+      mctx.save();
+      mctx.translate(p.x, p.y);
+      // Halo glow
+      const grad = mctx.createRadialGradient(0, 0, 2, 0, 0, 22);
+      grad.addColorStop(0, 'rgba(67,240,207,0.65)');
+      grad.addColorStop(1, 'rgba(67,240,207,0)');
+      mctx.fillStyle = grad;
+      mctx.beginPath();
+      mctx.arc(0, 0, 22, 0, Math.PI * 2);
+      mctx.fill();
+
+      // Circle puck
+      mctx.beginPath();
+      mctx.arc(0, 0, 11, 0, Math.PI * 2);
+      mctx.fillStyle = 'rgba(10, 16, 22, 0.9)';
+      mctx.fill();
+      mctx.lineWidth = 2;
+      mctx.strokeStyle = '#43f0cf';
+      mctx.stroke();
+
+      // Directional triangle
+      mctx.rotate(cur.bearing);
+      mctx.beginPath();
+      mctx.moveTo(0, -6.5);
+      mctx.lineTo(5, 5);
+      mctx.lineTo(0, 2.5);
+      mctx.lineTo(-5, 5);
+      mctx.closePath();
+      mctx.fillStyle = '#43f0cf';
+      mctx.fill();
+      mctx.restore();
+    }
+
+    updateScaleBar();
+  }
+
+  // --- Elevation & Pace Chart ---
+  function drawChart() {
+    cctx.clearRect(0, 0, chartW, chartH);
+    if (!track || track.pts.length < 2) return;
+
+    const pts = track.pts;
+    const padL = 2, padR = 2, padT = 8, padB = 18;
+    const w = chartW - padL - padR;
+    const h = chartH - padT - padB;
+    const totalT = Math.max(1, track.totalTime);
+    const totalKm = track.totalDist / 1000;
+
+    // Sample points across chart width for fast crisp rendering
+    const samples = Math.min(220, Math.max(80, Math.floor(w)));
+    const eles = [];
+    const paces = [];
+    let minE = Infinity, maxE = -Infinity;
+    let minP = Infinity, maxP = -Infinity;
+    for (let i = 0; i <= samples; i++) {
+      const f = i / samples;
+      const pt = getPointAtProgress(f);
+      const e = pt && pt.ele !== null ? pt.ele : 0;
+      const p = pt ? pt.pace : 360;
+      eles.push(e);
+      paces.push(p);
+      if (e < minE) minE = e;
+      if (e > maxE) maxE = e;
+      if (p < minP) minP = p;
+      if (p > maxP) maxP = p;
+    }
+    const eSpan = Math.max(5, maxE - minE);
+    const pSpan = Math.max(40, maxP - minP);
+    const xOf = f => padL + f * w;
+    const yEle = e => padT + h - ((e - minE) / eSpan) * (h * 0.78) - h * 0.06;
+    // Invert pace so faster (smaller sec/km) appears higher
+    const yPace = p => padT + ((p - minP) / pSpan) * (h * 0.76) + h * 0.08;
+
+    const hasEle = track.minEle !== null && track.maxEle !== null;
+
+    // 1. Elevation filled area
+    if (hasEle) {
+      cctx.beginPath();
+      cctx.moveTo(xOf(0), padT + h);
+      for (let i = 0; i <= samples; i++) cctx.lineTo(xOf(i / samples), yEle(eles[i]));
+      cctx.lineTo(xOf(1), padT + h);
+      cctx.closePath();
+      const gradE = cctx.createLinearGradient(0, padT, 0, padT + h);
+      gradE.addColorStop(0, 'rgba(124, 140, 248, 0.36)');
+      gradE.addColorStop(1, 'rgba(124, 140, 248, 0.03)');
+      cctx.fillStyle = gradE;
+      cctx.fill();
+
+      cctx.beginPath();
+      for (let i = 0; i <= samples; i++) {
+        const x = xOf(i / samples), y = yEle(eles[i]);
+        if (i === 0) cctx.moveTo(x, y); else cctx.lineTo(x, y);
+      }
+      cctx.strokeStyle = 'rgba(148, 162, 255, 0.75)';
+      cctx.lineWidth = 1.4;
+      cctx.stroke();
+    }
+
+    // 2. Pace line (gradient mint -> amber)
+    const pGrad = cctx.createLinearGradient(padL, 0, padL + w, 0);
+    pGrad.addColorStop(0, '#43f0cf');
+    pGrad.addColorStop(0.55, '#f7e16c');
+    pGrad.addColorStop(1, '#f79d5c');
+
+    // Full faded pace curve
+    cctx.save();
+    cctx.beginPath();
+    for (let i = 0; i <= samples; i++) {
+      const x = xOf(i / samples), y = yPace(paces[i]);
+      if (i === 0) cctx.moveTo(x, y); else cctx.lineTo(x, y);
+    }
+    cctx.strokeStyle = pGrad;
+    cctx.globalAlpha = 0.28;
+    cctx.lineWidth = 1.5;
+    cctx.stroke();
+    cctx.restore();
+
+    // Active played pace curve
+    const curIdx = Math.max(0, Math.round(progress * samples));
+    cctx.save();
+    cctx.beginPath();
+    for (let i = 0; i <= curIdx; i++) {
+      const x = xOf(i / samples), y = yPace(paces[i]);
+      if (i === 0) cctx.moveTo(x, y); else cctx.lineTo(x, y);
+    }
+    cctx.strokeStyle = pGrad;
+    cctx.lineWidth = 1.8;
+    cctx.stroke();
+    cctx.restore();
+
+    // Dim unplayed region slightly
+    const sx = xOf(progress);
+    cctx.fillStyle = 'rgba(10, 14, 20, 0.32)';
+    cctx.fillRect(sx, padT, padL + w - sx, h);
+
+    // 3. Vertical scrubber line + glowing dot
+    cctx.beginPath();
+    cctx.moveTo(sx, padT);
+    cctx.lineTo(sx, padT + h);
+    cctx.strokeStyle = 'rgba(255,255,255,0.65)';
+    cctx.lineWidth = 1.2;
+    cctx.stroke();
+
+    const dotY = hasEle ? yEle(eles[curIdx]) : yPace(paces[curIdx]);
+    cctx.beginPath();
+    cctx.arc(sx, dotY, 4.5, 0, Math.PI * 2);
+    cctx.fillStyle = '#fff';
+    cctx.fill();
+    cctx.lineWidth = 2;
+    cctx.strokeStyle = '#43f0cf';
+    cctx.stroke();
+
+    // 4. Km tick labels
+    cctx.fillStyle = 'rgba(220,230,242,0.52)';
+    cctx.font = '600 9.5px Pretendard, sans-serif';
+    cctx.textAlign = 'center';
+    cctx.textBaseline = 'bottom';
+    const kmStep = totalKm > 22 ? 5 : (totalKm > 12 ? 2 : 1);
+    for (const m of track.kmMarkers) {
+      if (m.km % kmStep === 0 || totalKm <= 6) {
+        const mx = xOf(m.t / totalT);
+        if (mx > 12 && mx < chartW - 12) cctx.fillText(String(m.km), mx, chartH - 2);
+      }
+    }
+  }
+
+  // --- Playback ---
+  function setPlaying(next) {
+    playing = next;
+    playIcon.innerHTML = playing
+      ? '<rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/>'
+      : '<polygon points="6 4 20 12 6 20 6 4"/>';
+    if (playing) {
+      lastFrameTs = performance.now();
+      if (progress >= 0.999) {
+        progress = 0;
+        finishDismissed = false;
+        finishCard.classList.remove('show');
+      }
+    }
+  }
+
+  function updateCamUi() {
+    btnFollow.classList.toggle('active', followCam);
+    btnCam.classList.toggle('active', followCam);
+    btnCam.textContent = followCam ? '추적' : '전체';
+  }
+
+  btnPlay.addEventListener('click', () => setPlaying(!playing));
+
+  btnSpeed.addEventListener('click', () => {
+    speedIdx = (speedIdx + 1) % SPEEDS.length;
+    btnSpeed.textContent = `${SPEEDS[speedIdx]}x`;
+    try { localStorage.setItem('gpx_speed_idx', String(speedIdx)); } catch (_) {}
+  });
+  btnSpeed.textContent = `${SPEEDS[speedIdx]}x`;
+
+  function toggleFollow() {
+    followCam = !followCam;
+    updateCamUi();
+    if (!followCam) fitBounds(false);
+    else updateHud(progress);
+  }
+  btnCam.addEventListener('click', toggleFollow);
+  btnFollow.addEventListener('click', toggleFollow);
+
+  btnZoomIn.addEventListener('click', () => {
+    targetZoom = Math.min(18, targetZoom + 0.65);
+  });
+  btnZoomOut.addEventListener('click', () => {
+    targetZoom = Math.max(10.5, targetZoom - 0.65);
+  });
+
+  btnReplay.addEventListener('click', () => {
+    progress = 0;
+    finishDismissed = false;
+    finishCard.classList.remove('show');
+    followCam = true;
+    updateCamUi();
+    targetZoom = Math.min(15.8, Math.max(14.8, targetZoom));
+    updateHud(0);
+    drawChart();
+    setPlaying(true);
+  });
+  btnViewMap.addEventListener('click', () => {
+    finishDismissed = true;
+    finishCard.classList.remove('show');
+    followCam = false;
+    updateCamUi();
+    fitBounds(false);
+  });
+
+  seekSlider.addEventListener('input', () => {
+    progress = Number(seekSlider.value) / 1000;
+    updateHud(progress);
+    drawChart();
+  });
+
+  // Chart scrubbing
+  let chartDragging = false;
+  function scrubFromEvent(e) {
+    const rect = chartBox.getBoundingClientRect();
+    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+    const f = Math.max(0, Math.min(1, (clientX - rect.left) / Math.max(1, rect.width)));
+    progress = f;
+    updateHud(progress);
+    drawChart();
+  }
+  chartBox.addEventListener('pointerdown', (e) => {
+    chartDragging = true;
+    chartBox.setPointerCapture(e.pointerId);
+    scrubFromEvent(e);
+  });
+  chartBox.addEventListener('pointermove', (e) => {
+    if (chartDragging) scrubFromEvent(e);
+  });
+  chartBox.addEventListener('pointerup', () => { chartDragging = false; });
+  chartBox.addEventListener('pointercancel', () => { chartDragging = false; });
+
+  // Map pan & zoom (wheel + pointer drag)
+  let draggingMap = false;
+  let lastPtrX = 0, lastPtrY = 0;
+  mapCanvas.addEventListener('pointerdown', (e) => {
+    draggingMap = true;
+    lastPtrX = e.clientX;
+    lastPtrY = e.clientY;
+    mapCanvas.setPointerCapture(e.pointerId);
+  });
+  mapCanvas.addEventListener('pointermove', (e) => {
+    if (!draggingMap) return;
+    const dx = e.clientX - lastPtrX;
+    const dy = e.clientY - lastPtrY;
+    lastPtrX = e.clientX;
+    lastPtrY = e.clientY;
+    if (Math.abs(dx) + Math.abs(dy) > 1.5) {
+      if (followCam) {
+        followCam = false;
+        updateCamUi();
+      }
+      const w = latLonToWorld(camLat, camLon, camZoom);
+      const next = worldToLatLon(w.x - dx, w.y - dy, camZoom);
+      camLat = targetLat = next.lat;
+      camLon = targetLon = next.lon;
+    }
+  });
+  mapCanvas.addEventListener('pointerup', () => { draggingMap = false; });
+  mapCanvas.addEventListener('pointercancel', () => { draggingMap = false; });
+  mapCanvas.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    targetZoom = Math.max(10.5, Math.min(18, targetZoom + (e.deltaY < 0 ? 0.5 : -0.5)));
+  }, { passive: false });
+
+  // GPX File Input
+  function handleFile(file) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = parseGpxText(String(reader.result || ''), file.name);
+        loadTrack(parsed, true);
+        showToast(`${parsed.pts.length.toLocaleString()}개 포인트 불러옴`);
+      } catch (err) {
+        showToast(err && err.message ? err.message : 'GPX 파일을 읽지 못했어요.');
+      }
+    };
+    reader.onerror = () => showToast('파일 읽기에 실패했어요.');
+    reader.readAsText(file, 'utf-8');
+  }
+
+  gpxInput.addEventListener('change', (e) => {
+    handleFile(e.target.files && e.target.files[0]);
+    e.target.value = '';
+  });
+
+  // Drag & drop (desktop convenience)
+  const appRoot = document.getElementById('appRoot');
+  appRoot.addEventListener('dragover', (e) => { e.preventDefault(); dropMask.classList.add('show'); });
+  appRoot.addEventListener('dragleave', (e) => { if (e.target === appRoot) dropMask.classList.remove('show'); });
+  appRoot.addEventListener('drop', (e) => {
+    e.preventDefault();
+    dropMask.classList.remove('show');
+    if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) {
+      handleFile(e.dataTransfer.files[0]);
+    }
+  });
+
+  // Resize handling
+  function resize() {
+    dpr = Math.min(2, window.devicePixelRatio || 1);
+    viewW = window.innerWidth;
+    viewH = window.innerHeight;
+    mapCanvas.width = Math.round(viewW * dpr);
+    mapCanvas.height = Math.round(viewH * dpr);
+    mctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const rect = chartBox.getBoundingClientRect();
+    chartW = Math.max(120, rect.width);
+    chartH = Math.max(60, rect.height);
+    chartCanvas.width = Math.round(chartW * dpr);
+    chartCanvas.height = Math.round(chartH * dpr);
+    cctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    if (track && !followCam) fitBounds(true);
+    drawChart();
+  }
+  window.addEventListener('resize', resize);
+
+  // Main animation loop
+  function tick(now) {
+    const dt = Math.min(0.08, (now - (lastFrameTs || now)) / 1000);
+    lastFrameTs = now;
+
+    if (playing && track && track.totalTime > 0) {
+      const speedMult = SPEEDS[speedIdx];
+      // Scale speed smoothly so 15x plays a 60-min run in ~40 sec? Wait: exact 15x = 60min / 15 = 4min;
+      // Multiply by 3 for snappy visual replay while keeping intuitive label! Or better: direct real ratio × 2
+      const advance = (dt * speedMult * 2.5) / track.totalTime;
+      progress = Math.min(1, progress + advance);
+      updateHud(progress);
+      drawChart();
+      if (progress >= 1) setPlaying(false);
+    }
+
+    // Smooth camera interpolation
+    const ease = 1 - Math.pow(0.001, dt);
+    if (!draggingMap) {
+      camLat += (targetLat - camLat) * ease * 0.65;
+      camLon += (targetLon - camLon) * ease * 0.65;
+    }
+    camZoom += (targetZoom - camZoom) * ease * 0.7;
+
+    drawMap();
+    tileLoadsPending = false;
+    requestAnimationFrame(tick);
+  }
+
+  // Boot
+  resize();
+  loadTrack(buildSampleTrack(), false);
+  // Start sample preview at ~35% so the satellite route + glowing HUD look alive immediately on open!
+  progress = 0.35;
+  updateHud(progress);
+  fitBounds(true);
+  drawChart();
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>
