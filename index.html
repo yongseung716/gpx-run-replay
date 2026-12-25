@@ -36,10 +36,17 @@
   --border: rgba(255, 255, 255, 0.12);
   --text: #f3f6fa;
   --muted: rgba(226, 234, 244, 0.64);
-  --mint: #43f0cf;
-  --mint-dim: rgba(67, 240, 207, 0.18);
+  /* Relive Plus color theme variables — JS sets these on <html> when a theme is picked */
+  --accent: #43f0cf;
+  --route-fast: #38f5d6;
+  --route-mid: #f7e16c;
+  --route-slow: #f58a52;
+  --marker: #f79d5c;
+  --on-accent: var(--on-accent);
+  --mint: var(--accent);
+  --mint-dim: color-mix(in srgb, var(--accent) 18%, transparent);
   --coral: #ff6b6b;
-  --amber: #f79d5c;
+  --amber: var(--marker);
   --elev: #7c8cf8;
   --safe-t: env(safe-area-inset-top, 0px);
   --safe-b: env(safe-area-inset-bottom, 0px);
@@ -128,7 +135,7 @@ html, body {
   height: 18px;
   border-radius: 3px;
   background: var(--mint);
-  box-shadow: 0 0 10px rgba(67, 240, 207, 0.7);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 70%, transparent);
   flex-shrink: 0;
 }
 .run-title {
@@ -148,7 +155,7 @@ html, body {
   height: 36px;
   padding: 0 12px;
   border-radius: 999px;
-  border: 1px solid rgba(67, 240, 207, 0.45);
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
   background: rgba(14, 24, 28, 0.78);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
@@ -159,7 +166,7 @@ html, body {
   flex-shrink: 0;
   transition: transform 0.12s, background 0.15s;
 }
-.upload-btn:active { transform: scale(0.95); background: rgba(67, 240, 207, 0.2); }
+.upload-btn:active { transform: scale(0.95); background: color-mix(in srgb, var(--accent) 20%, transparent); }
 .upload-btn svg { width: 14px; height: 14px; }
 #gpxInput { display: none; }
 
@@ -209,7 +216,7 @@ html, body {
   letter-spacing: 0;
 }
 .stat-val.pace { color: var(--mint); }
-.stat-val.pace .stat-unit { color: rgba(67,240,207,0.72); }
+.stat-val.pace .stat-unit { color: color-mix(in srgb, var(--accent) 72%, transparent); }
 .stat-val.hr { color: var(--coral); }
 .stat-val.hr .stat-unit { color: rgba(255,107,107,0.78); }
 .stat-label {
@@ -249,7 +256,7 @@ html, body {
 }
 .tool-btn:active { transform: scale(0.92); }
 .tool-btn.active {
-  border-color: rgba(67,240,207,0.55);
+  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
   color: var(--mint);
   background: rgba(18, 36, 36, 0.85);
 }
@@ -298,7 +305,7 @@ html, body {
   background: rgba(16, 22, 29, 0.82);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
-  border: 1px solid rgba(67, 240, 207, 0.28);
+  border: 1px solid color-mix(in srgb, var(--accent) 28%, transparent);
   border-radius: 20px;
   padding: 16px 18px 14px;
   box-shadow: 0 16px 42px rgba(0, 0, 0, 0.5);
@@ -323,8 +330,8 @@ html, body {
   align-items: center;
   padding: 4px 12px;
   border-radius: 999px;
-  background: rgba(67, 240, 207, 0.22);
-  border: 1px solid rgba(67, 240, 207, 0.55);
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
   color: var(--mint);
   font-size: 13px;
   font-weight: 800;
@@ -374,7 +381,7 @@ html, body {
 }
 .fin-btn.primary {
   background: var(--mint);
-  color: #07201b;
+  color: var(--on-accent);
   border-color: transparent;
 }
 
@@ -449,13 +456,13 @@ html, body {
   border-radius: 50%;
   border: none;
   background: var(--mint);
-  color: #07201b;
+  color: var(--on-accent);
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
   flex-shrink: 0;
-  box-shadow: 0 0 18px rgba(67,240,207,0.35);
+  box-shadow: 0 0 18px color-mix(in srgb, var(--accent) 35%, transparent);
   transition: transform 0.12s;
 }
 .play-btn:active { transform: scale(0.92); }
@@ -483,7 +490,7 @@ html, body {
   border-radius: 50%;
   background: #fff;
   margin-top: -6px;
-  box-shadow: 0 0 8px rgba(67,240,207,0.8);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--accent) 80%, transparent);
 }
 
 .chip-btn {
@@ -502,7 +509,7 @@ html, body {
 }
 .chip-btn.active {
   background: var(--mint-dim);
-  border-color: rgba(67,240,207,0.5);
+  border-color: color-mix(in srgb, var(--accent) 50%, transparent);
   color: var(--mint);
 }
 
@@ -604,7 +611,7 @@ html, body {
   transform-origin: center;
 }
 .photo-pop.show .photo-pop-imgwrap img {
-  animation: photoPopZoom 3s cubic-bezier(0.15, 0.6, 0.25, 1) both;
+  animation: photoPopZoom var(--pop-ms, 2500ms) cubic-bezier(0.15, 0.6, 0.25, 1) both;
 }
 @keyframes photoPopZoom {
   from { transform: scale(1.07); }
@@ -632,7 +639,7 @@ html, body {
   color: rgba(240, 245, 250, 0.92);
   white-space: nowrap;
 }
-.photo-badge.mint { color: var(--mint); border-color: rgba(67, 240, 207, 0.32); }
+.photo-badge.mint { color: var(--mint); border-color: color-mix(in srgb, var(--accent) 32%, transparent); }
 .photo-badge.amber { color: #ffd166; border-color: rgba(255, 209, 102, 0.36); }
 .photo-pop-bar {
   display: none;
@@ -658,7 +665,7 @@ html, body {
   transition: transform 0.12s;
 }
 .photo-pop-btn:active { transform: scale(0.97); }
-.photo-pop-btn.primary { background: var(--mint); border-color: transparent; color: #07201b; }
+.photo-pop-btn.primary { background: var(--mint); border-color: transparent; color: var(--on-accent); }
 
 .place-panel {
   position: absolute;
@@ -757,11 +764,11 @@ html, body {
 .sheet-add-btn {
   flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
   height: 44px; border-radius: 12px;
-  border: 1px solid rgba(67, 240, 207, 0.45);
-  background: rgba(67, 240, 207, 0.12);
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
   color: var(--mint); font-size: 13px; font-weight: 700; cursor: pointer;
 }
-.sheet-add-btn:active { background: rgba(67, 240, 207, 0.22); }
+.sheet-add-btn:active { background: color-mix(in srgb, var(--accent) 22%, transparent); }
 .sheet-clear-btn {
   height: 44px; padding: 0 14px; border-radius: 12px;
   border: 1px solid rgba(255, 107, 107, 0.35);
@@ -812,6 +819,337 @@ html, body {
   .finish-card { left: auto; right: 24px; top: 24px; transform: scale(0.96); width: 390px; margin: 0; }
   .finish-card.show { transform: scale(1); }
   .place-panel { left: 20px; right: auto; width: 440px; margin: 0; }
+}
+
+/* ===== Relive Plus: ✨ button, bottom sheet, theme, moments, trim, media, export ===== */
+.tool-btn.plus-btn {
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 48%, transparent);
+  background: rgba(14, 19, 26, 0.82);
+  font-size: 19px;
+  line-height: 1;
+}
+.tool-btn.plus-btn.active {
+  color: var(--on-accent);
+  background: var(--accent);
+  border-color: transparent;
+  box-shadow: 0 0 16px color-mix(in srgb, var(--accent) 55%, transparent);
+}
+.tool-btn.plus-btn svg { width: 20px; height: 20px; }
+
+.plus-sheet {
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  max-width: 520px; margin: 0 auto;
+  z-index: 29;
+  display: flex; flex-direction: column;
+  height: min(80vh, 650px);
+  padding: 14px 14px calc(12px + var(--safe-b));
+  background: rgba(13, 18, 25, 0.97);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid var(--border);
+  border-bottom: none;
+  border-radius: 22px 22px 0 0;
+  box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.55);
+  transform: translateY(105%);
+  transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.25, 1);
+}
+.plus-sheet.show { transform: translateY(0); }
+.plus-sheet .sheet-title span { color: var(--accent); }
+.plus-tabs {
+  display: flex; gap: 6px;
+  margin: 10px 0 10px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  touch-action: pan-y;
+  flex-shrink: 0;
+}
+.plus-tabs::-webkit-scrollbar { display: none; }
+.plus-tab {
+  flex: 0 0 auto; height: 36px; padding: 0 12px; border-radius: 999px;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--muted);
+  font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap;
+}
+.plus-tab.active {
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+.plus-body {
+  flex: 1; min-height: 0;
+  overflow-y: auto;
+  touch-action: pan-y;
+  padding: 2px 2px 10px;
+}
+.plus-pane { display: none; flex-direction: column; gap: 10px; }
+.plus-pane.active { display: flex; }
+.pane-title {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 8px;
+  font-size: 12.5px; font-weight: 800; color: var(--text);
+  margin-top: 4px;
+}
+.pane-hint { font-size: 10.5px; font-weight: 600; color: var(--muted); }
+.pane-desc { font-size: 11px; color: var(--muted); line-height: 1.5; margin: 0; }
+
+.theme-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.theme-swatch {
+  display: flex; flex-direction: column; align-items: center; gap: 5px;
+  padding: 9px 4px 8px; border-radius: 14px;
+  border: 1.5px solid transparent;
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--muted);
+  font-size: 10.5px; font-weight: 700; cursor: pointer;
+  min-height: 64px;
+}
+.theme-swatch .dot {
+  width: 26px; height: 26px; border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.25);
+  box-shadow: 0 0 12px var(--sw-glow, rgba(0, 0, 0, 0.4));
+}
+.theme-swatch.active {
+  border-color: var(--accent);
+  color: var(--text);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+.theme-swatch.active .dot { border-color: #fff; }
+
+.chip-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.opt-chip {
+  height: 38px; padding: 0 13px; border-radius: 10px;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text); font-size: 12px; font-weight: 700;
+  cursor: pointer; font-variant-numeric: tabular-nums;
+}
+.opt-chip.active {
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+  color: var(--accent);
+}
+.toggle-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  font-size: 12.5px; font-weight: 600; color: var(--text);
+  padding: 9px 11px; border-radius: 12px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+}
+.switch {
+  width: 46px; height: 28px; border-radius: 999px;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.14);
+  position: relative; cursor: pointer; flex-shrink: 0; padding: 0;
+}
+.switch::after {
+  content: ""; position: absolute; top: 2px; left: 2px;
+  width: 22px; height: 22px; border-radius: 50%; background: #fff;
+  transition: transform 0.18s;
+}
+.switch[aria-pressed="true"] { background: var(--accent); border-color: transparent; }
+.switch[aria-pressed="true"]::after { transform: translateX(18px); background: var(--on-accent); }
+
+.emoji-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.emoji-btn {
+  width: 44px; height: 44px; border-radius: 12px;
+  border: 1px solid var(--border); background: rgba(255, 255, 255, 0.06);
+  font-size: 20px; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+}
+.emoji-btn.active {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  transform: scale(1.04);
+}
+.moment-form { display: flex; gap: 6px; }
+.moment-input {
+  flex: 1; min-width: 0; height: 44px; border-radius: 12px;
+  border: 1px solid var(--border); background: rgba(255, 255, 255, 0.07);
+  color: var(--text); padding: 0 12px; font-size: 13px; font-family: inherit;
+  user-select: text; -webkit-user-select: text;
+}
+.moment-input::placeholder { color: rgba(226, 234, 244, 0.45); }
+.moment-input:focus { outline: none; border-color: color-mix(in srgb, var(--accent) 60%, transparent); }
+.plus-primary {
+  height: 44px; padding: 0 14px; border-radius: 12px; border: none;
+  background: var(--accent); color: var(--on-accent);
+  font-size: 13px; font-weight: 800; cursor: pointer; white-space: nowrap; flex-shrink: 0;
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  text-decoration: none;
+}
+.plus-primary:active { transform: scale(0.97); }
+.plus-primary:disabled { opacity: 0.45; cursor: default; }
+.plus-secondary {
+  height: 42px; padding: 0 13px; border-radius: 11px;
+  border: 1px solid var(--border); background: rgba(255, 255, 255, 0.08);
+  color: var(--text); font-size: 12.5px; font-weight: 700; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center;
+  text-decoration: none;
+}
+.plus-secondary.danger { color: #ff9b9b; border-color: rgba(255, 107, 107, 0.35); }
+.moment-pos { font-size: 11.5px; color: var(--accent); font-weight: 700; font-variant-numeric: tabular-nums; }
+.moment-list { display: flex; flex-direction: column; gap: 6px; }
+.moment-item {
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px 8px 8px 10px; border-radius: 13px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  cursor: pointer;
+}
+.moment-item-emoji { font-size: 20px; width: 28px; text-align: center; flex-shrink: 0; }
+.moment-item-info { flex: 1; min-width: 0; }
+.moment-item-note { font-size: 12.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.moment-item-sub { font-size: 10.5px; color: var(--muted); margin-top: 1px; font-variant-numeric: tabular-nums; }
+.moment-item-del {
+  width: 40px; height: 40px; border-radius: 10px; flex-shrink: 0;
+  border: 1px solid rgba(255, 107, 107, 0.35); background: rgba(255, 107, 107, 0.1);
+  color: #ff9b9b; font-size: 11.5px; font-weight: 700; cursor: pointer;
+}
+
+.plus-range {
+  width: 100%; height: 32px; background: transparent; cursor: pointer;
+  -webkit-appearance: none; appearance: none; touch-action: none;
+}
+.plus-range::-webkit-slider-runnable-track {
+  height: 5px; border-radius: 999px;
+  background: linear-gradient(90deg, var(--route-fast), var(--route-mid), var(--route-slow));
+}
+.plus-range::-webkit-slider-thumb {
+  -webkit-appearance: none; appearance: none;
+  width: 22px; height: 22px; border-radius: 50%;
+  background: #fff; margin-top: -8.5px;
+  border: 2px solid var(--accent);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 85%, transparent);
+}
+.plus-range::-moz-range-track { height: 5px; border-radius: 999px; background: linear-gradient(90deg, var(--route-fast), var(--route-mid), var(--route-slow)); }
+.plus-range::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 2px solid var(--accent); }
+.plus-range.vol::-webkit-slider-runnable-track { height: 5px; border-radius: 999px; background: rgba(255, 255, 255, 0.2); }
+.plus-range.vol::-moz-range-track { height: 5px; border-radius: 999px; background: rgba(255, 255, 255, 0.2); }
+.trim-readout {
+  display: flex; justify-content: space-between; gap: 8px;
+  font-size: 12px; font-weight: 700; color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.trim-readout span { color: var(--muted); font-weight: 600; font-size: 11px; }
+.trim-row { display: grid; grid-template-columns: 40px 1fr; align-items: center; gap: 8px; font-size: 11.5px; color: var(--muted); font-weight: 700; }
+.trim-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.trim-stat { background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.06); border-radius: 11px; padding: 7px 8px; }
+.trim-stat b { display: block; font-size: 13.5px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.trim-stat span { font-size: 10px; color: var(--muted); }
+.trim-stat em { display: block; font-style: normal; font-size: 9.5px; color: var(--accent); margin-top: 1px; font-variant-numeric: tabular-nums; }
+.trim-actions { display: flex; gap: 6px; }
+.trim-actions .plus-primary { flex: 1; }
+.trim-chip {
+  display: none; align-items: center; gap: 4px;
+  height: 20px; padding: 0 7px; border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 50%, transparent);
+  color: var(--accent); font-size: 10px; font-weight: 800; white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.trim-chip.show { display: inline-flex; }
+
+.bgm-row { display: flex; align-items: center; gap: 8px; }
+.plus-file-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  height: 42px; padding: 0 12px; border-radius: 11px;
+  border: 1px dashed color-mix(in srgb, var(--accent) 55%, transparent);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  color: var(--accent); font-size: 12px; font-weight: 700; cursor: pointer; flex-shrink: 0;
+}
+.bgm-name { flex: 1; min-width: 0; font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vol-row { display: flex; align-items: center; gap: 8px; font-size: 11.5px; color: var(--muted); font-weight: 700; }
+.vol-row .plus-range { flex: 1; min-width: 0; }
+.vol-val { width: 38px; text-align: right; color: var(--text); font-variant-numeric: tabular-nums; }
+.opt-row { display: flex; align-items: center; gap: 10px; }
+.opt-row > span { width: 46px; flex-shrink: 0; font-size: 11.5px; color: var(--muted); font-weight: 700; }
+.opt-row .chip-row { flex: 1; min-width: 0; }
+#bgmInput { display: none; }
+.toggle-row input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--accent); flex-shrink: 0; }
+
+/* Moment popup card on the map */
+.moment-pop {
+  position: absolute;
+  top: calc(226px + var(--safe-t));
+  left: 50%;
+  transform: translate(-50%, -14px) scale(0.94);
+  z-index: 31;
+  display: flex; align-items: center; gap: 10px;
+  width: max-content;
+  max-width: min(350px, calc(100% - 92px));
+  padding: 10px 10px 10px 13px;
+  border-radius: 16px;
+  background: rgba(11, 16, 23, 0.94);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid color-mix(in srgb, var(--accent) 48%, transparent);
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.55);
+  opacity: 0; pointer-events: none;
+  transition: opacity 0.22s ease, transform 0.28s cubic-bezier(0.2, 0.9, 0.25, 1.1);
+}
+.moment-pop.show { opacity: 1; transform: translate(-50%, 0) scale(1); pointer-events: auto; }
+.moment-pop-emoji { font-size: 26px; line-height: 1; flex-shrink: 0; }
+.moment-pop-info { min-width: 0; flex: 1; }
+.moment-pop-note { font-size: 13.5px; font-weight: 800; line-height: 1.3; word-break: keep-all; }
+.moment-pop-sub { font-size: 10.5px; color: var(--muted); margin-top: 2px; font-variant-numeric: tabular-nums; }
+.moment-pop-close {
+  width: 32px; height: 32px; border-radius: 50%; flex-shrink: 0;
+  border: 1px solid var(--border); background: rgba(255, 255, 255, 0.07);
+  color: var(--text); font-size: 12px; cursor: pointer;
+}
+
+/* Highlight crossing banner (non-blocking, 1.5 s) */
+.hl-banner {
+  position: absolute;
+  top: calc(186px + var(--safe-t));
+  left: 50%;
+  transform: translate(-50%, -8px);
+  z-index: 25;
+  display: flex; align-items: center; gap: 6px;
+  padding: 8px 15px;
+  border-radius: 999px;
+  background: rgba(11, 16, 23, 0.92);
+  border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  color: var(--text);
+  font-size: 12px; font-weight: 800;
+  font-variant-numeric: tabular-nums; white-space: nowrap;
+  opacity: 0; pointer-events: none;
+  transition: opacity 0.25s, transform 0.25s;
+}
+.hl-banner.show { opacity: 1; transform: translate(-50%, 0); }
+.hl-banner b { color: var(--accent); }
+
+/* Export overlay */
+.export-overlay {
+  position: absolute; inset: 0; z-index: 60;
+  display: none; align-items: center; justify-content: center;
+  padding: 14px;
+  background: rgba(4, 8, 12, 0.9);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+.export-overlay.show { display: flex; }
+.export-box { width: min(660px, 100%); display: flex; flex-direction: column; gap: 10px; }
+#exportCanvas {
+  width: 100%; height: auto; display: block;
+  border-radius: 14px; background: #000;
+  border: 1px solid var(--border);
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.6);
+}
+.export-bar { height: 6px; border-radius: 999px; background: rgba(255, 255, 255, 0.14); overflow: hidden; }
+.export-fill { height: 100%; width: 0%; background: var(--accent); border-radius: 999px; }
+.export-info { font-size: 12px; color: var(--muted); text-align: center; font-variant-numeric: tabular-nums; line-height: 1.45; }
+.export-actions { display: flex; gap: 8px; }
+.export-actions > * { flex: 1; height: 44px; }
+
+@media (max-width: 390px) {
+  .theme-grid { gap: 6px; }
+  .theme-swatch { font-size: 10px; }
+  .plus-tab { padding: 0 10px; font-size: 11.5px; }
+  .moment-pop { top: calc(206px + var(--safe-t)); }
+  .hl-banner { top: calc(178px + var(--safe-t)); font-size: 11.5px; }
 }
 </style>
 </head>
@@ -872,6 +1210,9 @@ html, body {
   </div>
 
   <div class="map-tools">
+    <button class="tool-btn plus-btn" id="btnPlus" title="Relive Plus 기능 (테마·모먼트·자르기·음악·영상)" aria-label="Relive Plus 기능" aria-haspopup="dialog">
+      <svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M12 2.2l1.9 5.4 5.6.5-4.2 3.7 1.3 5.5L12 14.4l-4.6 2.9 1.3-5.5L4.5 8.1l5.6-.5L12 2.2z"/><path d="M19.4 14.2l.8 2.3 2.3.8-2.3.8-.8 2.3-.8-2.3-2.3-.8 2.3-.8.8-2.3z" opacity="0.85"/><path d="M4.8 15.6l.6 1.7 1.7.6-1.7.6-.6 1.7-.6-1.7-1.7-.6 1.7-.6.6-1.7z" opacity="0.85"/></svg>
+    </button>
     <button class="tool-btn active" id="btnAutoPop" title="사진 자동 팝업 켜짐" aria-label="사진 자동 팝업 켜기/끄기" aria-pressed="true">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
     </button>
@@ -917,6 +1258,7 @@ html, body {
       <div class="legend">
         <span class="leg-item"><span class="leg-bar-elev"></span>고도</span>
         <span class="leg-item"><span class="leg-bar-pace"></span>페이스</span>
+        <span class="trim-chip" id="trimChip"></span>
       </div>
       <div class="time-readout"><span id="dockCur">00:00</span> <span class="tot">/ <span id="dockTot">00:00</span></span></div>
     </div>
@@ -974,6 +1316,103 @@ html, body {
     <div class="sheet-list" id="photoList"></div>
     <div class="sheet-hint">사진은 이 브라우저 안에서만 처리되며 어디에도 업로드되지 않아요.</div>
   </div>
+
+  <div class="hl-banner" id="hlBanner" aria-live="polite"></div>
+
+  <div class="moment-pop" id="momentPop" role="status" aria-live="polite">
+    <span class="moment-pop-emoji" id="momentPopEmoji">📍</span>
+    <div class="moment-pop-info">
+      <div class="moment-pop-note" id="momentPopNote"></div>
+      <div class="moment-pop-sub" id="momentPopSub"></div>
+    </div>
+    <button class="moment-pop-close" id="momentPopClose" type="button" aria-label="모먼트 닫기">✕</button>
+  </div>
+
+  <div class="sheet-backdrop" id="plusBackdrop"></div>
+  <div class="plus-sheet" id="plusSheet" role="dialog" aria-label="Relive Plus 기능">
+    <div class="sheet-head">
+      <div class="sheet-title">Relive <span>Plus</span></div>
+      <button class="sheet-close" id="plusClose" type="button" aria-label="닫기">✕</button>
+    </div>
+    <div class="plus-tabs" id="plusTabs" role="tablist">
+      <button class="plus-tab active" data-tab="theme" type="button">🎨 테마</button>
+      <button class="plus-tab" data-tab="moments" type="button">📍 모먼트</button>
+      <button class="plus-tab" data-tab="trim" type="button">✂ 자르기</button>
+      <button class="plus-tab" data-tab="media" type="button">🎵 음악·영상</button>
+    </div>
+    <div class="plus-body">
+      <section class="plus-pane active" data-pane="theme">
+        <div class="pane-title">컬러 테마 <span class="pane-hint">12종 · 경로·마커·차트 색상이 바뀌어요</span></div>
+        <div class="theme-grid" id="themeGrid"></div>
+        <div class="pane-title">사진 노출 시간 <span class="pane-hint">자동 팝업 카드 유지 시간</span></div>
+        <div class="chip-row" id="photoMsRow"></div>
+        <div class="pane-title">하이라이트 핀</div>
+        <div class="toggle-row">
+          <span>⚡ 최고 페이스 · ⛰ 최고 고도 배지</span>
+          <button class="switch" id="hlToggle" type="button" role="switch" aria-pressed="true" aria-label="하이라이트 핀 표시"></button>
+        </div>
+        <p class="pane-desc">사진은 개수 제한 없이 원하는 만큼, 원하는 시간만큼 보여 줄 수 있어요. 테마·노출 시간은 이 기기에 저장됩니다.</p>
+      </section>
+
+      <section class="plus-pane" data-pane="moments">
+        <div class="pane-title">나만의 모먼트 <span class="moment-pos" id="momentPos">현재 위치 --</span></div>
+        <div class="emoji-row" id="emojiRow"></div>
+        <div class="moment-form">
+          <input type="text" class="moment-input" id="momentNote" maxlength="40" placeholder="짧은 메모 (최대 40자)" autocomplete="off">
+          <button class="plus-primary" id="momentAdd" type="button">＋ 현재 위치</button>
+        </div>
+        <p class="pane-desc">재생을 멈춘 지점(또는 하단 슬라이더로 고른 위치)에 이모지와 메모를 남겨요. 재생 중 그 지점을 지나면 2초 동안 알려 주고, 지도 핀을 탭해도 열려요.</p>
+        <div class="moment-list" id="momentList"></div>
+      </section>
+
+      <section class="plus-pane" data-pane="trim">
+        <div class="pane-title">활동 구간 자르기 <span class="pane-hint">앞뒤 구간을 실시간으로 잘라요</span></div>
+        <div class="trim-readout"><strong id="trimReadout">0.00 – 0.00 km</strong><span id="trimPct">0% – 100%</span></div>
+        <div class="trim-row"><span>시작</span><input type="range" class="plus-range" id="trimStart" min="0" max="1000" value="0" aria-label="자르기 시작 위치"></div>
+        <div class="trim-row"><span>끝</span><input type="range" class="plus-range" id="trimEnd" min="0" max="1000" value="1000" aria-label="자르기 끝 위치"></div>
+        <div class="trim-stats" id="trimStats"></div>
+        <div class="trim-actions">
+          <button class="plus-primary" id="trimReset" type="button">↩ 원본 복원</button>
+        </div>
+        <p class="pane-desc">잘린 구간을 기준으로 거리·시간·평균 페이스·고도/페이스 차트·지도 경로가 바로 다시 계산돼요. GPX 파일 자체는 바뀌지 않아요.</p>
+      </section>
+
+      <section class="plus-pane" data-pane="media">
+        <div class="pane-title">🎵 배경음악 <span class="pane-hint">기기 안의 음악 파일 · 업로드 없음</span></div>
+        <div class="bgm-row">
+          <label class="plus-file-btn" for="bgmInput">＋ 음악 선택</label>
+          <span class="bgm-name" id="bgmName">선택된 음악 없음</span>
+          <button class="plus-secondary danger" id="bgmRemove" type="button">제거</button>
+        </div>
+        <input type="file" id="bgmInput" accept="audio/*">
+        <div class="vol-row"><span>볼륨</span><input type="range" class="plus-range vol" id="bgmVol" min="0" max="100" value="70" aria-label="배경음악 볼륨"><span class="vol-val" id="bgmVolVal">70%</span></div>
+        <label class="toggle-row"><span>반복 재생</span><input type="checkbox" id="bgmLoop" checked></label>
+        <p class="pane-desc">재생·일시정지·완주에 맞춰 음악이 함께 움직여요. MP3 · M4A · WAV 등 브라우저가 재생하는 오디오라면 무엇이든 돼요.</p>
+
+        <div class="pane-title">🎬 영상 저장 <span class="pane-hint">HD WebM · 워터마크·엔딩 크레딧 없음</span></div>
+        <div class="opt-row"><span>해상도</span><div class="chip-row" id="expResRow"></div></div>
+        <div class="opt-row"><span>길이</span><div class="chip-row" id="expDurRow"></div></div>
+        <button class="plus-primary" id="expStart" type="button">🎬 영상 저장 시작</button>
+        <p class="pane-desc" id="expSupport"></p>
+        <p class="pane-desc">위성지도 · 경로 · HUD · 사진 팝업 · 모먼트가 한 편의 영상으로 담겨요. 배경음악을 골라 두면 소리도 함께 녹음돼요. 녹화하는 동안 화면을 닫지 마세요.</p>
+      </section>
+    </div>
+  </div>
+
+  <div class="export-overlay" id="exportOverlay" role="dialog" aria-label="영상 저장">
+    <div class="export-box">
+      <canvas id="exportCanvas"></canvas>
+      <div class="export-bar"><div class="export-fill" id="exportFill"></div></div>
+      <div class="export-info" id="exportInfo">녹화 준비 중…</div>
+      <div class="export-actions">
+        <button class="plus-secondary" id="exportStop" type="button">중지</button>
+        <a class="plus-primary" id="exportSave" download="gpx-replay.webm" style="display:none">⬇ 영상 저장</a>
+        <button class="plus-secondary" id="exportClose" type="button" style="display:none">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <audio id="bgmAudio" loop preload="auto"></audio>
 
   <div class="toast" id="toast"></div>
   <div class="drop-mask" id="dropMask">여기에 GPX 파일을 놓으세요</div>
@@ -1046,12 +1485,128 @@ html, body {
   const btnPhotoClear = document.getElementById('btnPhotoClear');
   const photoList = document.getElementById('photoList');
 
+  // Relive Plus UI refs
+  const btnPlus = document.getElementById('btnPlus');
+  const plusBackdrop = document.getElementById('plusBackdrop');
+  const plusSheet = document.getElementById('plusSheet');
+  const plusClose = document.getElementById('plusClose');
+  const plusTabs = document.getElementById('plusTabs');
+  const themeGrid = document.getElementById('themeGrid');
+  const photoMsRow = document.getElementById('photoMsRow');
+  const hlToggle = document.getElementById('hlToggle');
+  const emojiRow = document.getElementById('emojiRow');
+  const momentNote = document.getElementById('momentNote');
+  const momentAdd = document.getElementById('momentAdd');
+  const momentPos = document.getElementById('momentPos');
+  const momentList = document.getElementById('momentList');
+  const trimReadout = document.getElementById('trimReadout');
+  const trimPct = document.getElementById('trimPct');
+  const trimStart = document.getElementById('trimStart');
+  const trimEnd = document.getElementById('trimEnd');
+  const trimStats = document.getElementById('trimStats');
+  const trimReset = document.getElementById('trimReset');
+  const trimChip = document.getElementById('trimChip');
+  const bgmInput = document.getElementById('bgmInput');
+  const bgmName = document.getElementById('bgmName');
+  const bgmRemove = document.getElementById('bgmRemove');
+  const bgmVol = document.getElementById('bgmVol');
+  const bgmVolVal = document.getElementById('bgmVolVal');
+  const bgmLoop = document.getElementById('bgmLoop');
+  const bgmAudio = document.getElementById('bgmAudio');
+  const expResRow = document.getElementById('expResRow');
+  const expDurRow = document.getElementById('expDurRow');
+  const expStart = document.getElementById('expStart');
+  const expSupport = document.getElementById('expSupport');
+  const exportOverlay = document.getElementById('exportOverlay');
+  const expCanvas = document.getElementById('exportCanvas');
+  const exportFill = document.getElementById('exportFill');
+  const exportInfo = document.getElementById('exportInfo');
+  const exportStop = document.getElementById('exportStop');
+  const exportSave = document.getElementById('exportSave');
+  const exportClose = document.getElementById('exportClose');
+  const hlBanner = document.getElementById('hlBanner');
+  const momentPop = document.getElementById('momentPop');
+  const momentPopEmoji = document.getElementById('momentPopEmoji');
+  const momentPopNote = document.getElementById('momentPopNote');
+  const momentPopSub = document.getElementById('momentPopSub');
+  const momentPopClose = document.getElementById('momentPopClose');
+
   // --- Preferences (safe individual localStorage keys) ---
   const SPEEDS = [1, 5, 10, 15, 25, 40, 80];
   let speedIdx = 3; // 15x default -> ~1 min playback for a 15-min/hour run? We'll scale smoothly!
   try {
     const savedSpeed = parseInt(localStorage.getItem('gpx_speed_idx') || '', 10);
     if (!Number.isNaN(savedSpeed) && savedSpeed >= 0 && savedSpeed < SPEEDS.length) speedIdx = savedSpeed;
+  } catch (_) {}
+
+  // --- Relive Plus: color themes (12) ---
+  const THEMES = [
+    { id: 'mint',    name: '민트',       accent: '#43f0cf', on: '#04231d', fast: '#38f5d6', mid: '#f7e16c', slow: '#f58a52', elev: '#7c8cf8', marker: '#f79d5c', bg: '#0b0f14' },
+    { id: 'coral',   name: '선셋 코랄',   accent: '#ff7a6b', on: '#2a0b06', fast: '#ffd166', mid: '#ff8a5c', slow: '#e0559a', elev: '#ffb07c', marker: '#ffd166', bg: '#140b0a' },
+    { id: 'gold',    name: '골드',       accent: '#f5c445', on: '#2a1d00', fast: '#ffe08a', mid: '#f5c445', slow: '#e07a1f', elev: '#eab308', marker: '#ffd166', bg: '#110e08' },
+    { id: 'purple',  name: '로열 퍼플',   accent: '#b388ff', on: '#170a2e', fast: '#8be9fd', mid: '#c4a6ff', slow: '#ff7ab6', elev: '#c4b5fd', marker: '#f0abfc', bg: '#0e0a18' },
+    { id: 'ocean',   name: '오션 블루',   accent: '#4cc9ff', on: '#03202e', fast: '#67e8f9', mid: '#4cc9ff', slow: '#818cf8', elev: '#38bdf8', marker: '#a5f3fc', bg: '#070f16' },
+    { id: 'forest',  name: '포레스트',    accent: '#6ee7a8', on: '#042416', fast: '#a7f3d0', mid: '#6ee7a8', slow: '#fbbf24', elev: '#86efac', marker: '#fde68a', bg: '#08110c' },
+    { id: 'pink',    name: '네온 핑크',    accent: '#ff5cc8', on: '#2b0520', fast: '#ff9be3', mid: '#ff5cc8', slow: '#b388ff', elev: '#f472b6', marker: '#fde047', bg: '#130a12' },
+    { id: 'arctic',  name: '아틱 아이스',  accent: '#a8e6ff', on: '#06202e', fast: '#e0f7ff', mid: '#a5d8ff', slow: '#748ffc', elev: '#99e2ff', marker: '#d0ebff', bg: '#08121a' },
+    { id: 'volcano', name: '볼케이노',    accent: '#ff5e3a', on: '#2a0a02', fast: '#ffb347', mid: '#ff5e3a', slow: '#c81e1e', elev: '#fb7185', marker: '#fbbf24', bg: '#120a08' },
+    { id: 'amber',   name: '앰버',       accent: '#ffb020', on: '#2b1a00', fast: '#ffe066', mid: '#ffb020', slow: '#ef6c00', elev: '#fbbf24', marker: '#ffe08a', bg: '#110d08' },
+    { id: 'lime',    name: '라임',       accent: '#b6f03c', on: '#14200a', fast: '#d9f99d', mid: '#b6f03c', slow: '#fb923c', elev: '#a3e635', marker: '#fde047', bg: '#0b110a' },
+    { id: 'mono',    name: '모노 화이트',  accent: '#f5f7fa', on: '#0b0f14', fast: '#ffffff', mid: '#cbd5e1', slow: '#94a3b8', elev: '#e2e8f0', marker: '#ffffff', bg: '#0b0d10' }
+  ];
+  let theme = THEMES[0];
+
+  function hexToRgb(hex) {
+    let h = String(hex || '').replace('#', '');
+    if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+    const n = parseInt(h, 16);
+    if (!Number.isFinite(n)) return [255, 255, 255];
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  }
+  function rgbStr(rgb, a) { return `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${a})`; }
+  function themeRgba(hex, a) { return rgbStr(hexToRgb(hex), a); }
+
+  function applyTheme(id, persist = true) {
+    const t = THEMES.find(x => x.id === id) || THEMES[0];
+    theme = t;
+    theme.fastRgb = hexToRgb(t.fast);
+    theme.midRgb = hexToRgb(t.mid);
+    theme.slowRgb = hexToRgb(t.slow);
+    theme.accentRgb = hexToRgb(t.accent);
+    theme.elevRgb = hexToRgb(t.elev);
+    const r = document.documentElement.style;
+    r.setProperty('--accent', t.accent);
+    r.setProperty('--route-fast', t.fast);
+    r.setProperty('--route-mid', t.mid);
+    r.setProperty('--route-slow', t.slow);
+    r.setProperty('--marker', t.marker);
+    r.setProperty('--amber', t.marker);
+    r.setProperty('--elev', t.elev);
+    r.setProperty('--on-accent', t.on);
+    r.setProperty('--bg', t.bg);
+    try {
+      const mc = document.querySelector('meta[name="theme-color"]');
+      if (mc) mc.setAttribute('content', t.bg);
+    } catch (_) {}
+    if (persist) { try { localStorage.setItem('gpx_theme', t.id); } catch (_) {} }
+    document.documentElement.dataset.theme = t.id;
+    updateThemeGrid();
+    drawMap();
+    drawChart();
+  }
+
+  const PHOTO_MS_OPTIONS = [1500, 2500, 4000, 6000];
+  let popupMs = 2500;
+  try {
+    const v = parseInt(localStorage.getItem('gpx_photo_ms') || '', 10);
+    if (PHOTO_MS_OPTIONS.includes(v)) popupMs = v;
+  } catch (_) {}
+  let showHighlights = true;
+  try { if (localStorage.getItem('gpx_highlights') === '0') showHighlights = false; } catch (_) {}
+  let savedThemeId = 'mint';
+  try {
+    const v = localStorage.getItem('gpx_theme');
+    if (v && THEMES.some(t => t.id === v)) savedThemeId = v;
   } catch (_) {}
 
   // --- State ---
@@ -1081,7 +1636,22 @@ html, body {
   let photoPopTimer = null;
   let clearArming = false;
   let clearArmTimer = null;
-  const POPUP_MS = 2500;
+
+  // Relive Plus state
+  let baseTrack = null;                  // full processed track (never mutated by trim)
+  const trim = { a: 0, b: 1 };           // trimmed range as fraction of base time
+  const moments = [];
+  let momentSeq = 0;
+  let momentEmoji = '💧';
+  let momentPopTimer = null;
+  let momentPopId = null;
+  let hlBannerTimer = null;
+  let plusOpen = false;
+  const bgm = { name: null, url: null, loop: true, volume: 0.7 };
+  let audioGraph = null;                 // Web Audio graph, created only when exporting with BGM
+  let exportState = null;
+  let lastExportUrl = null;
+  let lastExportInfo = null;
 
   // Map camera (Web Mercator world pixel coords at current continuous zoom)
   let camLat = 35.311;
@@ -1143,23 +1713,26 @@ html, body {
   }
 
   function paceColor(paceSec, minPace, maxPace) {
-    if (!Number.isFinite(paceSec)) return '#43f0cf';
+    const fast = theme.fastRgb || hexToRgb(theme.fast);
+    const mid = theme.midRgb || hexToRgb(theme.mid);
+    const slow = theme.slowRgb || hexToRgb(theme.slow);
+    if (!Number.isFinite(paceSec)) return theme.accent;
     const span = Math.max(40, maxPace - minPace);
     const t = Math.max(0, Math.min(1, (paceSec - minPace) / span));
-    // fast (t=0): cyan/mint (#38f5d6) -> mid (0.55): warm yellow (#f7e16c) -> slow (1): coral orange (#f58a52)
+    // fast (t=0) -> mid (0.55) -> slow (1), all taken from the active theme
+    let r, g, b;
     if (t < 0.55) {
       const k = t / 0.55;
-      const r = Math.round(56 + (247 - 56) * k);
-      const g = Math.round(245 + (225 - 245) * k);
-      const b = Math.round(214 + (108 - 214) * k);
-      return `rgb(${r},${g},${b})`;
+      r = Math.round(fast[0] + (mid[0] - fast[0]) * k);
+      g = Math.round(fast[1] + (mid[1] - fast[1]) * k);
+      b = Math.round(fast[2] + (mid[2] - fast[2]) * k);
     } else {
       const k = (t - 0.55) / 0.45;
-      const r = Math.round(247 + (245 - 247) * k);
-      const g = Math.round(225 + (138 - 225) * k);
-      const b = Math.round(108 + (82 - 108) * k);
-      return `rgb(${r},${g},${b})`;
+      r = Math.round(mid[0] + (slow[0] - mid[0]) * k);
+      g = Math.round(mid[1] + (slow[1] - mid[1]) * k);
+      b = Math.round(mid[2] + (slow[2] - mid[2]) * k);
     }
+    return `rgb(${r},${g},${b})`;
   }
 
   // Web Mercator projection helpers
@@ -1411,7 +1984,30 @@ html, body {
     };
   }
 
+  // --- Relive Plus: auto highlights (fastest pace / highest elevation) ---
+  function computeHighlights(trk) {
+    if (!trk || !trk.pts || trk.pts.length < 4) return null;
+    const pts = trk.pts;
+    const totalT = Math.max(0.001, trk.totalTime);
+    const lo = Math.floor(pts.length * 0.03);
+    const hi = Math.ceil(pts.length * 0.97);
+    let fast = null, high = null;
+    for (let i = lo; i < hi; i++) {
+      const p = pts[i];
+      if (Number.isFinite(p.pace) && p.dist > 20) {
+        if (!fast || p.pace < fast.pace) fast = { idx: i, pace: p.pace, progress: p.t / totalT, lat: p.lat, lon: p.lon, dist: p.dist, t: p.t, passed: false };
+      }
+      if (p.ele !== null && Number.isFinite(p.ele)) {
+        if (!high || p.ele > high.ele) high = { idx: i, ele: p.ele, progress: p.t / totalT, lat: p.lat, lon: p.lon, dist: p.dist, t: p.t, passed: false };
+      }
+    }
+    return { fast, high };
+  }
+
   function loadTrack(t, autoPlay = false) {
+    baseTrack = t;
+    trim.a = 0; trim.b = 1;
+    if (!t.highlights) t.highlights = computeHighlights(t);
     track = t;
     progress = 0;
     finishDismissed = false;
@@ -1423,14 +2019,29 @@ html, body {
     placePanel.classList.remove('show');
     placementQueue = [];
     placeSessionWasPlaying = false;
+    moments.length = 0;
+    hideMomentPop();
+    hideHlBanner();
     rematchPhotosForTrack();
     markPhotosPassed(0);
     updatePhotoButton();
     if (sheetOpen) renderPhotoSheet();
     runTitleEl.textContent = t.deviceLabel ? `${t.title} · ${t.deviceLabel}` : t.title;
-    dockTot.textContent = fmtElapsed(t.totalTime, t.totalTime >= 3600);
+    updateFinishCard();
+    updateTrimUi();
+    if (plusOpen) renderMomentList();
 
-    // Populate finish card
+    fitBounds(true);
+    updateHud(0);
+    drawChart();
+    if (autoPlay) setPlaying(true);
+    else setPlaying(false);
+  }
+
+  function updateFinishCard() {
+    if (!track) return;
+    const t = track;
+    dockTot.textContent = fmtElapsed(t.totalTime, t.totalTime >= 3600);
     finName.textContent = t.title;
     finDist.textContent = `${(t.totalDist / 1000).toFixed(2)} km`;
     finTime.textContent = fmtElapsed(t.totalTime, t.totalTime >= 3600);
@@ -1443,13 +2054,203 @@ html, body {
     if (t.minEle !== null && t.maxEle !== null) sub2Parts.push(`고도 ${Math.round(t.minEle)}~${Math.round(t.maxEle)} m`);
     if (t.eleGain > 0) sub2Parts.push(`상승 ${t.eleGain} m`);
     if (t.startLabel) sub2Parts.push(t.startLabel);
+    if (trim.a > 0.0005 || trim.b < 0.9995) sub2Parts.push(`구간 ${Math.round(trim.a * 100)}~${Math.round(trim.b * 100)}%`);
     finSub2.textContent = sub2Parts.join(' · ');
+  }
 
-    fitBounds(true);
-    updateHud(0);
+  // ============================================================
+  // Relive Plus: Trim route (recompute distance/time/pace/chart)
+  // ============================================================
+  function baseDistAtTime(bt, T) {
+    const pts = bt.pts;
+    if (!pts || pts.length === 0) return 0;
+    if (T <= pts[0].t) return 0;
+    if (T >= pts[pts.length - 1].t) return bt.totalDist;
+    let lo = 0, hi = pts.length - 1;
+    while (lo + 1 < hi) { const m = (lo + hi) >> 1; if (pts[m].t <= T) lo = m; else hi = m; }
+    const p = pts[lo], q = pts[hi];
+    const u = (T - p.t) / Math.max(0.0001, q.t - p.t);
+    return p.dist + (q.dist - p.dist) * u;
+  }
+
+  function sliceTrack(base, a, b) {
+    const T0 = a * base.totalTime, T1 = b * base.totalTime;
+    const src = base.pts;
+    const lerpNum = (x, y, u) => {
+      const xv = (x !== null && x !== undefined && Number.isFinite(x)) ? x : null;
+      const yv = (y !== null && y !== undefined && Number.isFinite(y)) ? y : null;
+      if (xv === null && yv === null) return null;
+      if (xv === null) return yv;
+      if (yv === null) return xv;
+      return xv + (yv - xv) * u;
+    };
+    const atTime = (T) => {
+      if (T <= src[0].t) return Object.assign({}, src[0], { t: Math.max(0, src[0].t), dist: src[0].dist, timeMs: src[0].timeMs });
+      const lastP = src[src.length - 1];
+      if (T >= lastP.t) return Object.assign({}, lastP);
+      let lo = 0, hi = src.length - 1;
+      while (lo + 1 < hi) { const m = (lo + hi) >> 1; if (src[m].t <= T) lo = m; else hi = m; }
+      const p = src[lo], q = src[hi];
+      const u = (T - p.t) / Math.max(0.0001, q.t - p.t);
+      return {
+        lat: p.lat + (q.lat - p.lat) * u,
+        lon: p.lon + (q.lon - p.lon) * u,
+        ele: lerpNum(p.ele, q.ele, u),
+        t: T,
+        timeMs: (Number.isFinite(p.timeMs) && Number.isFinite(q.timeMs)) ? p.timeMs + (q.timeMs - p.timeMs) * u : p.timeMs,
+        hr: lerpNum(p.hr, q.hr, u),
+        cad: lerpNum(p.cad, q.cad, u),
+        pace: p.pace + (q.pace - p.pace) * u,
+        bearing: p.bearing,
+        dist: p.dist + (q.dist - p.dist) * u
+      };
+    };
+    const sPt = atTime(T0), ePt = atTime(T1);
+    const out = [sPt];
+    for (let i = 0; i < src.length; i++) {
+      if (src[i].t > T0 && src[i].t < T1) out.push(Object.assign({}, src[i]));
+    }
+    out.push(ePt);
+
+    const d0 = sPt.dist, t0 = sPt.t;
+    let minLat = Infinity, maxLat = -Infinity, minLon = Infinity, maxLon = -Infinity;
+    let minEle = Infinity, maxEle = -Infinity, eleGain = 0, lastGainRef = null;
+    let hrSum = 0, hrCnt = 0, cadSum = 0, cadCnt = 0;
+    for (let i = 0; i < out.length; i++) {
+      const p = out[i];
+      p.dist = Math.max(0, p.dist - d0);
+      p.t = Math.max(0, p.t - t0);
+      if (p.lat < minLat) minLat = p.lat;
+      if (p.lat > maxLat) maxLat = p.lat;
+      if (p.lon < minLon) minLon = p.lon;
+      if (p.lon > maxLon) maxLon = p.lon;
+      if (p.ele !== null && Number.isFinite(p.ele)) {
+        if (p.ele < minEle) minEle = p.ele;
+        if (p.ele > maxEle) maxEle = p.ele;
+        if (lastGainRef === null) lastGainRef = p.ele;
+        else if (p.ele - lastGainRef >= 1.5) { eleGain += (p.ele - lastGainRef); lastGainRef = p.ele; }
+        else if (p.ele < lastGainRef) lastGainRef = p.ele;
+      }
+      if (p.hr !== null && p.hr > 30 && p.hr < 240) { hrSum += p.hr; hrCnt++; }
+      if (p.cad !== null && p.cad > 60 && p.cad < 250) { cadSum += p.cad; cadCnt++; }
+    }
+    for (let i = 0; i < out.length; i++) {
+      const a2 = out[Math.max(0, i - 1)];
+      const b2 = out[Math.min(out.length - 1, i + 1)];
+      out[i].bearing = calcBearing(a2.lat, a2.lon, b2.lat, b2.lon);
+    }
+    const totalDist = out[out.length - 1].dist;
+    const totalTime = out[out.length - 1].t;
+    const validPaces = out.map(p => p.pace).filter(v => Number.isFinite(v)).sort((x, y) => x - y);
+    const minPace = validPaces.length ? validPaces[Math.floor(validPaces.length * 0.08)] : base.minPace;
+    const maxPace = validPaces.length ? validPaces[Math.floor(validPaces.length * 0.92)] : base.maxPace;
+    const kmMarkers = [];
+    let nextKm = 1000;
+    for (let i = 1; i < out.length; i++) {
+      if (out[i].dist >= nextKm) {
+        kmMarkers.push({ km: Math.round(nextKm / 1000), lat: out[i].lat, lon: out[i].lon, dist: out[i].dist, t: out[i].t });
+        nextKm += 1000;
+      }
+    }
+    const trk = Object.assign({}, base, {
+      pts: out, totalDist, totalTime,
+      bounds: { minLat, maxLat, minLon, maxLon },
+      minEle: Number.isFinite(minEle) ? minEle : null,
+      maxEle: Number.isFinite(maxEle) ? maxEle : null,
+      eleGain: Math.round(eleGain),
+      avgPace: totalDist > 50 ? totalTime / (totalDist / 1000) : null,
+      avgHr: hrCnt ? Math.round(hrSum / hrCnt) : null,
+      avgCad: cadCnt ? Math.round(cadSum / cadCnt) : null,
+      minPace, maxPace, kmMarkers
+    });
+    trk.highlights = computeHighlights(trk);
+    return trk;
+  }
+
+  function applyTrim(a, b, opts = {}) {
+    if (!baseTrack) return;
+    a = Math.max(0, Math.min(0.98, Number(a) || 0));
+    b = Math.max(0, Math.min(1, Number(b)));
+    if (b < a + 0.02) {
+      if (opts.anchor === 'end') a = Math.max(0, b - 0.02);
+      else b = Math.min(1, a + 0.02);
+    }
+    trim.a = a; trim.b = b;
+    const isFull = a <= 0.0005 && b >= 0.9995;
+    track = isFull ? baseTrack : sliceTrack(baseTrack, a, b);
+    progress = Math.max(0, Math.min(1, progress));
+    recomputePhotoProgress();
+    markPhotosPassed(progress);
+    markMomentsPassed(progress);
+    updateFinishCard();
+    updateTrimUi();
+    updateHud(progress);
+    fitBounds(false);
     drawChart();
-    if (autoPlay) setPlaying(true);
-    else setPlaying(false);
+    drawMap();
+    if (sheetOpen) renderPhotoSheet();
+    if (plusOpen) renderMomentList();
+  }
+
+  function updateTrimUi() {
+    if (!baseTrack) return;
+    const bt = baseTrack;
+    const T0 = trim.a * bt.totalTime, T1 = trim.b * bt.totalTime;
+    trimStart.value = String(Math.round(trim.a * 1000));
+    trimEnd.value = String(Math.round(trim.b * 1000));
+    const d0 = baseDistAtTime(bt, T0), d1 = baseDistAtTime(bt, T1);
+    trimReadout.textContent = `${(d0 / 1000).toFixed(2)} – ${(d1 / 1000).toFixed(2)} km`;
+    trimPct.textContent = `${Math.round(trim.a * 100)}% – ${Math.round(trim.b * 100)}%`;
+    if (!trimStats) return;
+    const t = track || bt;
+    const fmtDeltaDist = (t.totalDist - bt.totalDist) / 1000;
+    const fmtDeltaTime = t.totalTime - bt.totalTime;
+    trimStats.textContent = '';
+    const items = [
+      { label: '거리', val: `${(t.totalDist / 1000).toFixed(2)} km`, delta: fmtDeltaDist === 0 ? '' : `${fmtDeltaDist > 0 ? '+' : '−'}${Math.abs(fmtDeltaDist).toFixed(2)} km` },
+      { label: '시간', val: fmtElapsed(t.totalTime, t.totalTime >= 3600), delta: fmtDeltaTime === 0 ? '' : `${fmtDeltaTime > 0 ? '+' : '−'}${fmtElapsed(Math.abs(fmtDeltaTime))}` },
+      { label: '평균 페이스', val: t.avgPace ? `${fmtPace(t.avgPace)} /km` : '--:--', delta: trkDeltaPace(t, bt) }
+    ];
+    for (const it of items) {
+      const d = document.createElement('div');
+      d.className = 'trim-stat';
+      const b = document.createElement('b'); b.textContent = it.val;
+      const s = document.createElement('span'); s.textContent = it.label;
+      d.appendChild(b); d.appendChild(s);
+      if (it.delta) { const e = document.createElement('em'); e.textContent = it.delta; d.appendChild(e); }
+      trimStats.appendChild(d);
+    }
+    const trimmed = !(trim.a <= 0.0005 && trim.b >= 0.9995);
+    trimChip.classList.toggle('show', trimmed);
+    if (trimmed) trimChip.textContent = `✂ ${(d0 / 1000).toFixed(1)}–${(d1 / 1000).toFixed(1)} km`;
+    trimReset.disabled = !trimmed;
+  }
+
+  function trkDeltaPace(t, bt) {
+    if (!t.avgPace || !bt.avgPace) return '';
+    const diff = Math.round(t.avgPace - bt.avgPace);
+    if (Math.abs(diff) < 1) return '';
+    return `${diff > 0 ? '+' : '−'}${Math.abs(diff)}초`;
+  }
+
+  function recomputePhotoProgress() {
+    if (!baseTrack) return;
+    const bt = baseTrack;
+    const T0 = trim.a * bt.totalTime;
+    const span = Math.max(0.001, (trim.b - trim.a) * bt.totalTime);
+    for (const ph of photos) {
+      if (ph.baseT === null || ph.baseT === undefined) { ph.progress = null; ph.hiddenByTrim = false; continue; }
+      const p = (ph.baseT - T0) / span;
+      if (p < -0.0005 || p > 1.0005) { ph.progress = null; ph.hiddenByTrim = true; }
+      else { ph.progress = Math.max(0, Math.min(1, p)); ph.hiddenByTrim = false; }
+      ph.passed = ph.progress !== null && ph.progress <= progress + 0.0005;
+    }
+    for (const m of moments) {
+      const p = (m.baseT - T0) / span;
+      if (p < -0.0005 || p > 1.0005) { m.progress = null; m.hiddenByTrim = true; m.passed = false; }
+      else { m.progress = Math.max(0, Math.min(1, p)); m.hiddenByTrim = false; m.passed = m.progress <= progress + 0.0005; }
+      if (m.progress === null && momentPopId === m.id) hideMomentPop();
+    }
   }
 
   function fitBounds(instant = false) {
@@ -1524,6 +2325,7 @@ html, body {
     valHr.textContent = pt.hr !== null && Number.isFinite(pt.hr) ? Math.round(pt.hr) : '--';
     dockCur.textContent = fmtElapsed(pt.t, track.totalTime >= 3600);
     seekSlider.value = String(Math.round(p * 1000));
+    if (momentPos) momentPos.textContent = `현재 위치 ${(pt.dist / 1000).toFixed(2)} km · ${fmtElapsed(pt.t, track.totalTime >= 3600)}`;
 
     if (followCam && p < 0.995) {
       const z = Math.min(16.2, Math.max(14.8, targetZoom));
@@ -1729,9 +2531,10 @@ html, body {
     photo.thumb = c;
   }
 
-  function nearestTrackPoint(lat, lon) {
-    if (!track || !track.pts || track.pts.length === 0) return null;
-    const pts = track.pts;
+  function nearestTrackPoint(lat, lon, trk) {
+    const tk = trk || track;
+    if (!tk || !tk.pts || tk.pts.length === 0) return null;
+    const pts = tk.pts;
     const stride = Math.max(1, Math.floor(pts.length / 1500));
     let bestIdx = 0, bestD = Infinity;
     for (let i = 0; i < pts.length; i += stride) {
@@ -1747,9 +2550,10 @@ html, body {
   }
 
   // EXIF shooting time → nearest timestamped track point (handles local-vs-UTC timezone)
-  function matchPhotoByExifTime(exif) {
-    if (!track || !track.pts || !exif || !exif.timeLocal) return null;
-    const pts = track.pts;
+  function matchPhotoByExifTime(exif, trk) {
+    const tk = trk || track;
+    if (!tk || !tk.pts || !exif || !exif.timeLocal) return null;
+    const pts = tk.pts;
     let firstIdx = -1, lastIdx = -1;
     for (let i = 0; i < pts.length; i++) {
       const tm = pts[i].timeMs;
@@ -1793,14 +2597,35 @@ html, body {
     return { idx: bestIdx, utcMs };
   }
 
+  // Photo positions are stored as absolute seconds on the full (untrimmed) track
+  // so trim can re-map them without losing the match.
+  function placePhotoAtBaseT(photo, baseT, matchType) {
+    const bt = baseTrack || track;
+    if (!bt) return;
+    const T = Math.max(0, Math.min(bt.totalTime, baseT));
+    photo.matchType = matchType;
+    photo.baseT = T;
+    const T0 = trim.a * bt.totalTime;
+    const span = Math.max(0.001, (trim.b - trim.a) * bt.totalTime);
+    const p = (T - T0) / span;
+    if (p < -0.0005 || p > 1.0005) {
+      photo.progress = null;
+      photo.hiddenByTrim = true;
+      photo.matchedIdx = null;
+    } else {
+      photo.progress = Math.max(0, Math.min(1, p));
+      photo.hiddenByTrim = false;
+      photo.matchedIdx = pointIndexAtProgress(photo.progress);
+    }
+    photo.passed = false;
+  }
+
   function placePhotoAtIdx(photo, idx, matchType) {
     if (!track || !track.pts || track.pts.length === 0) return;
-    const pts = track.pts;
-    idx = Math.max(0, Math.min(pts.length - 1, idx | 0));
-    photo.matchType = matchType;
-    photo.matchedIdx = idx;
-    photo.progress = Math.max(0, Math.min(1, pts[idx].t / Math.max(0.0001, track.totalTime)));
-    photo.passed = false;
+    const bt = baseTrack || track;
+    const T0 = trim.a * bt.totalTime;
+    idx = Math.max(0, Math.min(track.pts.length - 1, idx | 0));
+    placePhotoAtBaseT(photo, T0 + track.pts[idx].t, matchType);
   }
 
   function matchPhoto(photo) {
@@ -1809,22 +2634,25 @@ html, body {
     photo.progress = null;
     photo.passed = false;
     photo.matchDist = null;
-    if (!track || !track.pts || track.pts.length < 2 || !(track.totalTime > 0)) return photo;
+    photo.baseT = null;
+    photo.hiddenByTrim = false;
+    const tk = baseTrack || track;
+    if (!tk || !tk.pts || tk.pts.length < 2 || !(tk.totalTime > 0)) return photo;
     const ex = photo.exif;
     // ① EXIF GPS → nearest point on the route (within 1.5 km)
     if (ex && Number.isFinite(ex.lat) && Number.isFinite(ex.lon)) {
-      const near = nearestTrackPoint(ex.lat, ex.lon);
+      const near = nearestTrackPoint(ex.lat, ex.lon, tk);
       if (near && near.dist <= PHOTO_MATCH_MAX_M) {
-        placePhotoAtIdx(photo, near.idx, 'gps');
+        placePhotoAtBaseT(photo, tk.pts[near.idx].t, 'gps');
         photo.matchDist = near.dist;
         return photo;
       }
     }
     // ② EXIF shooting time → nearest timestamped point
     if (ex && ex.timeLocal) {
-      const tm = matchPhotoByExifTime(ex);
+      const tm = matchPhotoByExifTime(ex, tk);
       if (tm) {
-        placePhotoAtIdx(photo, tm.idx, 'time');
+        placePhotoAtBaseT(photo, tk.pts[tm.idx].t, 'time');
         return photo;
       }
     }
@@ -1864,6 +2692,8 @@ html, body {
         ph.matchType = 'unplaced';
         ph.matchedIdx = null;
         ph.progress = null;
+        ph.baseT = null;
+        ph.hiddenByTrim = false;
         ph.passed = false;
       } else {
         matchPhoto(ph);
@@ -1904,13 +2734,13 @@ html, body {
       const t = (now % 1400) / 1400;
       mctx.beginPath();
       mctx.arc(x, y, R + 4 + t * 12, 0, Math.PI * 2);
-      mctx.strokeStyle = `rgba(67, 240, 207, ${0.7 * (1 - t)})`;
+      mctx.strokeStyle = themeRgba(theme.accent, 0.7 * (1 - t));
       mctx.lineWidth = 2.5;
       mctx.stroke();
     }
     mctx.beginPath();
     mctx.arc(x, y, R + 2.5, 0, Math.PI * 2);
-    mctx.fillStyle = active ? '#43f0cf' : 'rgba(255, 255, 255, 0.96)';
+    mctx.fillStyle = active ? theme.accent : 'rgba(255, 255, 255, 0.96)';
     mctx.shadowColor = 'rgba(0, 0, 0, 0.55)';
     mctx.shadowBlur = 10;
     mctx.shadowOffsetY = 2;
@@ -1958,7 +2788,7 @@ html, body {
     mctx.stroke();
     mctx.beginPath();
     mctx.arc(p.x, p.y, 15, 0, Math.PI * 2);
-    mctx.fillStyle = '#f79d5c';
+    mctx.fillStyle = theme.marker;
     mctx.shadowColor = 'rgba(0, 0, 0, 0.5)';
     mctx.shadowBlur = 10;
     mctx.fill();
@@ -1981,16 +2811,16 @@ html, body {
     const w = 13, h = 9.5;
     const y = Math.max(0.5, cy - h / 2);
     roundRectPath(cctx, x - w / 2, y, w, h, 2.6);
-    cctx.fillStyle = active ? 'rgba(67, 240, 207, 0.95)' : 'rgba(12, 17, 24, 0.94)';
+    cctx.fillStyle = active ? rgbStr(theme.accentRgb, 0.95) : 'rgba(12, 17, 24, 0.94)';
     cctx.fill();
     cctx.lineWidth = 1.3;
-    cctx.strokeStyle = active ? '#43f0cf' : '#ffd166';
+    cctx.strokeStyle = active ? theme.accent : '#ffd166';
     cctx.stroke();
     cctx.beginPath();
     cctx.arc(x, y + h / 2 + 0.4, 2.3, 0, Math.PI * 2);
-    cctx.fillStyle = active ? '#07201b' : '#ffd166';
+    cctx.fillStyle = active ? theme.on : '#ffd166';
     cctx.fill();
-    cctx.fillStyle = active ? '#43f0cf' : '#ffd166';
+    cctx.fillStyle = active ? theme.accent : '#ffd166';
     roundRectPath(cctx, x - 2.5, y - 1.4, 5, 2.0, 0.9);
     cctx.fill();
     cctx.restore();
@@ -2012,6 +2842,7 @@ html, body {
   }
 
   function photoSubLabel(ph) {
+    if (ph.hiddenByTrim) return '잘린 구간 밖 · 구간을 원복하면 다시 표시돼요';
     if (ph.progress === null || !track) return '위치 미지정 · 위치를 지정해 주세요';
     const pt = getPointAtProgress(ph.progress);
     if (!pt) return '위치 미지정';
@@ -2160,9 +2991,11 @@ html, body {
   function confirmPlacement() {
     const ph = photos.find(p => p.id === placingPhotoId);
     if (ph && track) {
-      const idx = pointIndexAtProgress(placeProgress);
-      placePhotoAtIdx(ph, idx, 'manual');
-      ph.progress = Math.max(0, Math.min(1, placeProgress));
+      const bt = baseTrack || track;
+      const pp = Math.max(0, Math.min(1, placeProgress));
+      placePhotoAtBaseT(ph, trim.a * bt.totalTime + pp * (trim.b - trim.a) * bt.totalTime, 'manual');
+      ph.progress = pp;
+      ph.hiddenByTrim = false;
       ph.passed = ph.progress <= progress + 0.0005;
       const pt = getPointAtProgress(ph.progress);
       if (pt) showToast(`사진 위치 고정 · ${(pt.dist / 1000).toFixed(2)} km`);
@@ -2207,6 +3040,7 @@ html, body {
     photoPop.classList.remove('show');
     drawMap();
     if (shouldResume) setPlaying(true);
+    else syncBgm();
   }
 
   function closePhotoCard(allowResume) {
@@ -2234,11 +3068,11 @@ html, body {
     if (!photo || photo.progress === null || !track) return;
     const source = opts.source === 'auto' ? 'auto' : 'pin';
     const wasPlaying = playing;
-    if (wasPlaying) setPlaying(false); // pins pause the replay; auto popup pauses it too
     clearPhotoPopTimer();
     photoPopPhoto = photo;
     activePhotoId = photo.id;
-    photoPopOpen = true;
+    photoPopOpen = true; // set before pausing so BGM keeps playing through the popup
+    if (wasPlaying) setPlaying(false); // pins pause the replay; auto popup pauses it too
     photoPopResume = (source === 'auto') || wasPlaying;
 
     const pt = getPointAtProgress(photo.progress);
@@ -2269,13 +3103,14 @@ html, body {
     photoPopBarFill.style.width = '100%';
     if (source === 'auto') {
       void photoPopBarFill.offsetWidth;
-      photoPopBarFill.style.transition = `width ${POPUP_MS}ms linear`;
+      photoPopBarFill.style.transition = `width ${popupMs}ms linear`;
       photoPopBarFill.style.width = '0%';
       photoPopTimer = setTimeout(() => {
         photoPopTimer = null;
         closePhotoCard(true);
-      }, POPUP_MS);
+      }, popupMs);
     }
+    syncBgm();
     drawMap();
   }
 
@@ -2353,7 +3188,9 @@ html, body {
           exif,
           matchType: 'unplaced',
           matchedIdx: null,
+          baseT: null,
           progress: null,
+          hiddenByTrim: false,
           passed: false,
           matchDist: null
         };
@@ -2435,6 +3272,1222 @@ html, body {
   photoPopNext.addEventListener('click', () => closePhotoCard(true));
   photoPopClose.addEventListener('click', () => closePhotoCard(false));
 
+  // ============================================================
+  // Relive Plus: moments (emoji + note pins)
+  // ============================================================
+  const MOMENT_EMOJIS = ['💧', '🔥', '🥵', '😍', '🏁', '☕', '📸', '💪', '🌅', '⛰', '🎯', '😮‍💨'];
+
+  function markMomentsPassed(p) {
+    const eps = 0.0005;
+    for (const m of moments) {
+      if (m.progress === null) continue;
+      m.passed = m.progress <= p + eps;
+    }
+  }
+
+  function hideMomentPop() {
+    if (momentPopTimer !== null) { clearTimeout(momentPopTimer); momentPopTimer = null; }
+    momentPopId = null;
+    momentPop.classList.remove('show');
+  }
+
+  function showMomentPop(m, opts = {}) {
+    if (!m || m.progress === null || !track) return;
+    if (momentPopTimer !== null) clearTimeout(momentPopTimer);
+    momentPopId = m.id;
+    const pt = getPointAtProgress(m.progress);
+    momentPopEmoji.textContent = m.emoji;
+    momentPopNote.textContent = m.note || (pt ? `${(pt.dist / 1000).toFixed(2)} km 지점` : '모먼트');
+    momentPopSub.textContent = pt ? `${(pt.dist / 1000).toFixed(2)} km · ${fmtElapsed(pt.t, track.totalTime >= 3600)}` : '';
+    momentPop.classList.add('show');
+    const ms = opts.ms || 2000;
+    momentPopTimer = setTimeout(() => { momentPopTimer = null; momentPopId = null; momentPop.classList.remove('show'); drawMap(); }, ms);
+    drawMap();
+  }
+
+  function addMoment(emoji, note) {
+    if (!track || !baseTrack) { showToast('먼저 GPX 경로를 불러와 주세요.'); return; }
+    const bt = baseTrack;
+    const baseT = trim.a * bt.totalTime + progress * (trim.b - trim.a) * bt.totalTime;
+    const m = {
+      id: ++momentSeq,
+      emoji: emoji || momentEmoji,
+      note: String(note || '').trim().slice(0, 40),
+      baseT,
+      progress: null,
+      hiddenByTrim: false,
+      passed: false
+    };
+    moments.push(m);
+    moments.sort((x, y) => x.baseT - y.baseT);
+    recomputePhotoProgress();
+    m.passed = true; // just placed at the current position: do not re-trigger
+    renderMomentList();
+    const pt = getPointAtProgress(m.progress);
+    showToast(`모먼트 추가 · ${pt ? (pt.dist / 1000).toFixed(2) + ' km' : ''}`);
+    showMomentPop(m, { ms: 2000 });
+  }
+
+  function deleteMoment(id) {
+    const i = moments.findIndex(m => m.id === id);
+    if (i < 0) return;
+    moments.splice(i, 1);
+    if (momentPopId === id) hideMomentPop();
+    renderMomentList();
+    drawMap();
+    drawChart();
+  }
+
+  function checkMomentCrossing(prev, cur) {
+    if (!track || cur <= prev) return;
+    if (!autoPopup) { markMomentsPassed(cur); return; }
+    const totalT = Math.max(1, track.totalTime);
+    if ((cur - prev) * totalT > 90) { markMomentsPassed(cur); return; }
+    let hit = null;
+    for (const m of moments) {
+      if (m.progress === null || m.passed) continue;
+      if (m.progress > prev && m.progress <= cur) {
+        if (!hit || m.progress < hit.progress) hit = m;
+      }
+    }
+    markMomentsPassed(cur);
+    if (hit) showMomentPop(hit, { ms: 2000 });
+  }
+
+  function renderMomentList() {
+    if (!momentList || !track) return;
+    momentList.textContent = '';
+    if (moments.length === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'sheet-empty';
+      empty.style.padding = '14px 8px';
+      empty.textContent = '아직 모먼트가 없어요. 재생을 원하는 지점에 멈추고 이모지와 메모를 남겨 보세요.';
+      momentList.appendChild(empty);
+      return;
+    }
+    for (const m of moments) {
+      const item = document.createElement('div');
+      item.className = 'moment-item';
+      item.dataset.id = String(m.id);
+      const em = document.createElement('span');
+      em.className = 'moment-item-emoji';
+      em.textContent = m.emoji;
+      const info = document.createElement('div');
+      info.className = 'moment-item-info';
+      const note = document.createElement('div');
+      note.className = 'moment-item-note';
+      note.textContent = m.note || '메모 없음';
+      const sub = document.createElement('div');
+      sub.className = 'moment-item-sub';
+      if (m.progress === null) {
+        sub.textContent = '잘린 구간 밖';
+      } else {
+        const pt = getPointAtProgress(m.progress);
+        sub.textContent = pt ? `${(pt.dist / 1000).toFixed(2)} km · ${fmtElapsed(pt.t, track.totalTime >= 3600)}` : '';
+      }
+      info.appendChild(note); info.appendChild(sub);
+      const del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'moment-item-del';
+      del.dataset.del = String(m.id);
+      del.textContent = '삭제';
+      item.appendChild(em); item.appendChild(info); item.appendChild(del);
+      momentList.appendChild(item);
+    }
+  }
+
+  // ============================================================
+  // Relive Plus: highlight crossing banner (fastest pace / highest elevation)
+  // ============================================================
+  function hideHlBanner() {
+    if (hlBannerTimer !== null) { clearTimeout(hlBannerTimer); hlBannerTimer = null; }
+    hlBanner.classList.remove('show');
+  }
+
+  function showHlBanner(icon, label, value, pos) {
+    if (hlBannerTimer !== null) clearTimeout(hlBannerTimer);
+    hlBanner.textContent = '';
+    const ic = document.createElement('span'); ic.textContent = icon;
+    const l = document.createElement('span'); l.textContent = label;
+    const b = document.createElement('b'); b.textContent = value;
+    hlBanner.appendChild(ic); hlBanner.appendChild(l); hlBanner.appendChild(b);
+    if (pos) { const p = document.createElement('span'); p.style.opacity = '0.7'; p.textContent = `· ${pos}`; hlBanner.appendChild(p); }
+    hlBanner.classList.add('show');
+    hlBannerTimer = setTimeout(() => { hlBannerTimer = null; hlBanner.classList.remove('show'); }, 1500);
+  }
+
+  function markHighlightsPassed(p) {
+    if (!track || !track.highlights) return;
+    const hl = track.highlights;
+    const eps = 0.0005;
+    if (hl.fast) hl.fast.passed = hl.fast.progress <= p + eps;
+    if (hl.high) hl.high.passed = hl.high.progress <= p + eps;
+  }
+
+  function checkHighlightCrossing(prev, cur) {
+    if (!showHighlights || !track || !track.highlights || cur <= prev) return;
+    const totalT = Math.max(1, track.totalTime);
+    if ((cur - prev) * totalT > 90) { markHighlightsPassed(cur); return; }
+    const hl = track.highlights;
+    if (hl.fast && !hl.fast.passed && hl.fast.progress > prev && hl.fast.progress <= cur) {
+      showHlBanner('⚡', '최고 페이스', `${fmtPace(hl.fast.pace)} /km`, `${(hl.fast.dist / 1000).toFixed(2)} km`);
+    }
+    if (hl.high && !hl.high.passed && hl.high.progress > prev && hl.high.progress <= cur) {
+      showHlBanner('⛰', '최고 고도', `${Math.round(hl.high.ele)} m`, `${(hl.high.dist / 1000).toFixed(2)} km`);
+    }
+    markHighlightsPassed(cur);
+  }
+
+  function drawMomentPins() {
+    if (moments.length === 0 || !track) return;
+    const now = performance.now();
+    for (const m of moments) {
+      if (m.progress === null) continue;
+      const pt = getPointAtProgress(m.progress);
+      if (!pt) continue;
+      const q = project(pt.lat, pt.lon);
+      if (q.x < -30 || q.x > viewW + 30 || q.y < -30 || q.y > viewH + 30) continue;
+      const active = m.id === momentPopId;
+      mctx.save();
+      if (active) {
+        const t = (now % 1400) / 1400;
+        mctx.beginPath();
+        mctx.arc(q.x, q.y, 22 + t * 12, 0, Math.PI * 2);
+        mctx.strokeStyle = themeRgba(theme.accent, 0.7 * (1 - t));
+        mctx.lineWidth = 2.5;
+        mctx.stroke();
+      }
+      mctx.beginPath();
+      mctx.arc(q.x, q.y, 16, 0, Math.PI * 2);
+      mctx.fillStyle = active ? theme.accent : 'rgba(11, 16, 23, 0.9)';
+      mctx.shadowColor = 'rgba(0, 0, 0, 0.55)';
+      mctx.shadowBlur = 10;
+      mctx.shadowOffsetY = 2;
+      mctx.fill();
+      mctx.shadowColor = 'transparent';
+      mctx.shadowBlur = 0;
+      mctx.shadowOffsetY = 0;
+      mctx.lineWidth = 2;
+      mctx.strokeStyle = active ? '#ffffff' : theme.accent;
+      mctx.stroke();
+      mctx.font = '16px "Apple Color Emoji", "Noto Color Emoji", "Segoe UI Emoji", sans-serif';
+      mctx.textAlign = 'center';
+      mctx.textBaseline = 'middle';
+      mctx.fillStyle = '#ffffff';
+      mctx.fillText(m.emoji, q.x, q.y + 1);
+      mctx.restore();
+    }
+  }
+
+  function drawHighlightPins() {
+    if (!showHighlights || !track || !track.highlights) return;
+    const hl = track.highlights;
+    const drawBadge = (h, icon, label, color) => {
+      if (!h) return;
+      const q = project(h.lat, h.lon);
+      if (q.x < -90 || q.x > viewW + 90 || q.y < -50 || q.y > viewH + 50) return;
+      const text = `${icon} ${label}`;
+      mctx.save();
+      mctx.font = '700 10.5px Pretendard, -apple-system, sans-serif';
+      const tw = mctx.measureText(text).width;
+      const w = tw + 18, hgt = 22;
+      const bx = q.x - w / 2, by = q.y - 36;
+      mctx.beginPath();
+      mctx.arc(q.x, q.y, 4.5, 0, Math.PI * 2);
+      mctx.fillStyle = color;
+      mctx.shadowColor = 'rgba(0, 0, 0, 0.6)';
+      mctx.shadowBlur = 6;
+      mctx.fill();
+      mctx.shadowColor = 'transparent';
+      mctx.shadowBlur = 0;
+      mctx.lineWidth = 1.5;
+      mctx.strokeStyle = 'rgba(0, 0, 0, 0.6)';
+      mctx.stroke();
+      roundRectPath(mctx, bx, by, w, hgt, 11);
+      mctx.fillStyle = 'rgba(11, 16, 23, 0.92)';
+      mctx.fill();
+      mctx.lineWidth = 1.4;
+      mctx.strokeStyle = color;
+      mctx.stroke();
+      mctx.fillStyle = color;
+      mctx.textAlign = 'center';
+      mctx.textBaseline = 'middle';
+      mctx.fillText(text, q.x, by + hgt / 2 + 0.5);
+      mctx.restore();
+    };
+    drawBadge(hl.fast, '⚡', '최고 페이스', theme.accent);
+    drawBadge(hl.high, '⛰', '최고 고도', theme.marker);
+  }
+
+  function drawChartMomentMarker(x, cy, emoji, active) {
+    cctx.save();
+    const s = 14;
+    roundRectPath(cctx, x - s / 2, cy - s / 2, s, s, 4.5);
+    cctx.fillStyle = active ? theme.accent : 'rgba(12, 17, 24, 0.94)';
+    cctx.fill();
+    cctx.lineWidth = 1.2;
+    cctx.strokeStyle = active ? '#ffffff' : theme.accent;
+    cctx.stroke();
+    cctx.font = '9px "Apple Color Emoji", "Noto Color Emoji", "Segoe UI Emoji", sans-serif';
+    cctx.textAlign = 'center';
+    cctx.textBaseline = 'middle';
+    cctx.fillStyle = '#ffffff';
+    cctx.fillText(emoji, x, cy + 0.5);
+    cctx.restore();
+  }
+
+  // ============================================================
+  // Relive Plus: background music (local file, never uploaded)
+  // ============================================================
+  function ensureAudioGraph() {
+    if (audioGraph) return audioGraph;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC || !bgm.url) return null;
+    try {
+      const ctx = new AC();
+      const src = ctx.createMediaElementSource(bgmAudio);
+      const gain = ctx.createGain();
+      src.connect(gain);
+      gain.connect(ctx.destination);
+      gain.gain.value = bgm.volume;
+      audioGraph = { ctx, src, gain };
+      return audioGraph;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function syncBgm() {
+    if (!bgm.url) return;
+    if (audioGraph && audioGraph.ctx.state === 'suspended') {
+      try { const r = audioGraph.ctx.resume(); if (r && r.catch) r.catch(() => {}); } catch (_) {}
+    }
+    const shouldPlay = playing || photoPopOpen;
+    if (shouldPlay) {
+      if (bgmAudio.paused) {
+        const pr = bgmAudio.play();
+        if (pr && pr.catch) pr.catch(() => {});
+      }
+    } else if (!bgmAudio.paused) {
+      bgmAudio.pause();
+    }
+  }
+
+  function applyBgmVolume() {
+    const v = Math.max(0, Math.min(100, Number(bgmVol.value) || 0)) / 100;
+    bgm.volume = v;
+    if (audioGraph) {
+      bgmAudio.volume = 1;
+      audioGraph.gain.value = v;
+    } else {
+      bgmAudio.volume = v;
+    }
+    bgmVolVal.textContent = `${Math.round(v * 100)}%`;
+  }
+
+  function updateBgmUi() {
+    bgmName.textContent = bgm.name ? `🎵 ${bgm.name}` : '선택된 음악 없음';
+    bgmName.style.color = bgm.name ? 'var(--text)' : '';
+    bgmRemove.disabled = !bgm.url;
+    bgmRemove.style.opacity = bgm.url ? '' : '0.45';
+  }
+
+  function setBgmFile(file) {
+    if (!file) return;
+    if (bgm.url) { try { URL.revokeObjectURL(bgm.url); } catch (_) {} }
+    bgm.name = file.name || 'music';
+    bgm.url = URL.createObjectURL(file);
+    bgmAudio.src = bgm.url;
+    bgmAudio.loop = bgm.loop;
+    bgmAudio.load();
+    applyBgmVolume();
+    updateBgmUi();
+    if (playing || photoPopOpen) syncBgm();
+    showToast(`배경음악 연결 · ${bgm.name}`);
+  }
+
+  function removeBgm() {
+    if (!bgm.url) return;
+    try { bgmAudio.pause(); } catch (_) {}
+    bgmAudio.removeAttribute('src');
+    try { bgmAudio.load(); } catch (_) {}
+    try { URL.revokeObjectURL(bgm.url); } catch (_) {}
+    bgm.url = null;
+    bgm.name = null;
+    updateBgmUi();
+    showToast('배경음악을 제거했어요');
+  }
+
+  // ============================================================
+  // Relive Plus: HD WebM export (canvas capture + MediaRecorder)
+  // ============================================================
+  const EXP_RES = [
+    { id: '720', label: 'HD 720p', w: 1280, h: 720 },
+    { id: '1080', label: 'Full HD 1080p', w: 1920, h: 1080 }
+  ];
+  const EXP_DUR = [10, 20, 30, 45];
+  let expResIdx = 1;
+  let expDurSec = 30;
+
+  function exportSupported() {
+    return typeof window.MediaRecorder !== 'undefined'
+      && typeof HTMLCanvasElement !== 'undefined'
+      && !!HTMLCanvasElement.prototype.captureStream;
+  }
+
+  function pickExportMime(withAudio) {
+    const list = withAudio
+      ? ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm']
+      : ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
+    for (const m of list) {
+      try { if (typeof MediaRecorder.isTypeSupported !== 'function' || MediaRecorder.isTypeSupported(m)) return m; } catch (_) {}
+    }
+    return '';
+  }
+
+  function computeFitView(bounds, W, H, padTop, padBot, padX) {
+    const { minLat, maxLat, minLon, maxLon } = bounds;
+    const cLat = (minLat + maxLat) / 2;
+    const cLon = (minLon + maxLon) / 2;
+    const availW = Math.max(120, W - padX * 2);
+    const availH = Math.max(120, H - padTop - padBot);
+    let bestZ = 15;
+    for (let z = 18; z >= 10; z -= 0.1) {
+      const p1 = latLonToWorld(maxLat, minLon, z);
+      const p2 = latLonToWorld(minLat, maxLon, z);
+      if (Math.abs(p2.x - p1.x) <= availW && Math.abs(p2.y - p1.y) <= availH) { bestZ = z; break; }
+    }
+    const offsetY = (padBot - padTop) * 0.5;
+    const wc = latLonToWorld(cLat, cLon, bestZ);
+    const shifted = worldToLatLon(wc.x, wc.y + offsetY, bestZ);
+    return { lat: shifted.lat, lon: shifted.lon, zoom: bestZ };
+  }
+
+  function projIn(view, W, H, lat, lon) {
+    const c = latLonToWorld(view.lat, view.lon, view.zoom);
+    const q = latLonToWorld(lat, lon, view.zoom);
+    return { x: q.x - c.x + W / 2, y: q.y - c.y + H / 2 };
+  }
+
+  function tileRangeForView(view, W, H) {
+    const z = Math.max(10, Math.min(18, Math.round(view.zoom)));
+    const ts = Math.pow(2, view.zoom - z);
+    const cw = latLonToWorld(view.lat, view.lon, z);
+    const tlx = cw.x - (W / 2) / ts, tly = cw.y - (H / 2) / ts;
+    const minX = Math.floor(tlx / 256) - 1, maxX = Math.floor((tlx + W / ts) / 256) + 1;
+    const minY = Math.floor(tly / 256) - 1, maxY = Math.floor((tly + H / ts) / 256) + 1;
+    return { z, ts, tlx, tly, minX, maxX, minY, maxY };
+  }
+
+  function drawTilesInto(ctx, W, H, view) {
+    const r = tileRangeForView(view, W, H);
+    const size = 256 * r.ts;
+    for (let ty = r.minY; ty <= r.maxY; ty++) {
+      for (let tx = r.minX; tx <= r.maxX; tx++) {
+        const dx = (tx * 256 - r.tlx) * r.ts;
+        const dy = (ty * 256 - r.tly) * r.ts;
+        const t = getTile(r.z, ty, tx);
+        if (t && t.loaded) {
+          try {
+            ctx.drawImage(t.img, dx, dy, size + 0.6, size + 0.6);
+          } catch (_) {
+            const err = new Error('TAINT');
+            err.taint = true;
+            throw err;
+          }
+        } else {
+          ctx.fillStyle = '#0d141b';
+          ctx.fillRect(dx, dy, size + 0.6, size + 0.6);
+        }
+      }
+    }
+  }
+
+  function preloadTilesForView(view, W, H) {
+    const r = tileRangeForView(view, W, H);
+    const waits = [];
+    for (let ty = r.minY; ty <= r.maxY; ty++) {
+      for (let tx = r.minX; tx <= r.maxX; tx++) {
+        const t = getTile(r.z, ty, tx);
+        if (!t || t.loaded || t.error) continue;
+        waits.push(new Promise((resolve) => {
+          const img = t.img;
+          const done = () => resolve();
+          img.addEventListener('load', done, { once: true });
+          img.addEventListener('error', done, { once: true });
+          setTimeout(done, 6000);
+        }));
+      }
+    }
+    return waits.length ? Promise.all(waits) : Promise.resolve();
+  }
+
+  function drawExportPhotoCard(ctx, W, H, k, ph, fade) {
+    const cw = 320 * k, ch = 400 * k;
+    const x = W - cw - 46 * k, y = H - ch - 150 * k;
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, Math.min(1, fade));
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.6)';
+    ctx.shadowBlur = 28 * k;
+    ctx.shadowOffsetY = 12 * k;
+    roundRectPath(ctx, x, y, cw, ch, 22 * k);
+    ctx.fillStyle = 'rgba(11, 16, 23, 0.94)';
+    ctx.fill();
+    ctx.shadowColor = 'transparent';
+    ctx.shadowBlur = 0;
+    ctx.shadowOffsetY = 0;
+    ctx.lineWidth = 1.6 * k;
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+    ctx.stroke();
+    // photo (cover crop)
+    const px = x + 10 * k, py = y + 10 * k, pw = cw - 20 * k, phgt = pw * 0.76;
+    try {
+      const img = ph.img;
+      const iw = img.naturalWidth || img.width || 1;
+      const ih = img.naturalHeight || img.height || 1;
+      const ar = iw / ih, tar = pw / phgt;
+      let sx = 0, sy = 0, sw = iw, sh = ih;
+      if (ar > tar) { sw = ih * tar; sx = (iw - sw) / 2; } else { sh = iw / tar; sy = (ih - sh) / 2; }
+      ctx.save();
+      roundRectPath(ctx, px, py, pw, phgt, 15 * k);
+      ctx.clip();
+      ctx.fillStyle = '#05080c';
+      ctx.fillRect(px, py, pw, phgt);
+      ctx.drawImage(img, sx, sy, sw, sh, px, py, pw, phgt);
+      ctx.restore();
+    } catch (_) {}
+    // caption
+    const pt = ph.progress !== null ? getPointAtProgress(ph.progress) : null;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = theme.accent;
+    ctx.font = `800 ${20 * k}px Pretendard, -apple-system, sans-serif`;
+    const line1 = pt ? `${(pt.dist / 1000).toFixed(2)} km · ${fmtElapsed(pt.t, track.totalTime >= 3600)}` : ph.name;
+    ctx.fillText(line1, px + 4 * k, py + phgt + 30 * k);
+    ctx.fillStyle = 'rgba(240, 245, 250, 0.9)';
+    ctx.font = `700 ${15 * k}px Pretendard, -apple-system, sans-serif`;
+    let nm = ph.name || '';
+    const maxW = pw - 8 * k;
+    while (nm.length > 1 && ctx.measureText(nm).width > maxW) nm = nm.slice(0, -1);
+    if (nm !== ph.name) nm += '…';
+    ctx.fillText(nm, px + 4 * k, py + phgt + 54 * k);
+    if (pt) {
+      ctx.fillStyle = 'rgba(226, 234, 244, 0.62)';
+      ctx.font = `600 ${13 * k}px Pretendard, -apple-system, sans-serif`;
+      const paceTxt = fmtPace(pt.pace);
+      ctx.fillText(paceTxt !== '--:--' ? `페이스 ${paceTxt} /km` : '', px + 4 * k, py + phgt + 74 * k);
+    }
+    ctx.restore();
+  }
+
+  function renderExportFrame(ctx, W, H, view, p) {
+    if (!track) return;
+    const k = H / 720;
+    const trk = track;
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = theme.bg || '#0b0f14';
+    ctx.fillRect(0, 0, W, H);
+    drawTilesInto(ctx, W, H, view);
+    ctx.fillStyle = 'rgba(7, 12, 18, 0.2)';
+    ctx.fillRect(0, 0, W, H);
+    const gradTop = ctx.createLinearGradient(0, 0, 0, 200 * k);
+    gradTop.addColorStop(0, 'rgba(7, 10, 14, 0.84)');
+    gradTop.addColorStop(1, 'rgba(7, 10, 14, 0)');
+    ctx.fillStyle = gradTop;
+    ctx.fillRect(0, 0, W, 200 * k);
+    const gradBot = ctx.createLinearGradient(0, H, 0, H - 190 * k);
+    gradBot.addColorStop(0, 'rgba(7, 10, 14, 0.9)');
+    gradBot.addColorStop(1, 'rgba(7, 10, 14, 0)');
+    ctx.fillStyle = gradBot;
+    ctx.fillRect(0, H - 190 * k, W, 190 * k);
+
+    const pts = trk.pts;
+    const P = (lat, lon) => projIn(view, W, H, lat, lon);
+    const cur = getPointAtProgress(p);
+    const curIdx = cur ? cur.idx : 0;
+
+    // ghost route
+    ctx.save();
+    ctx.beginPath();
+    for (let i = 0; i < pts.length; i++) {
+      const q = P(pts[i].lat, pts[i].lon);
+      if (i === 0) ctx.moveTo(q.x, q.y); else ctx.lineTo(q.x, q.y);
+    }
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
+    ctx.lineWidth = 6 * k;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.stroke();
+    ctx.restore();
+
+    // played glowing pace-colored route
+    if (cur) {
+      const step = Math.max(1, Math.floor(pts.length / 500));
+      ctx.save();
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      for (let i = 0; i < curIdx; i += step) {
+        const j = Math.min(curIdx, i + step);
+        const a = P(pts[i].lat, pts[i].lon), b = P(pts[j].lat, pts[j].lon);
+        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y);
+        ctx.strokeStyle = paceColor(pts[i].pace, trk.minPace, trk.maxPace);
+        ctx.globalAlpha = 0.26;
+        ctx.lineWidth = 18 * k;
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 0.97;
+      for (let i = 0; i < curIdx; i += step) {
+        const j = Math.min(curIdx, i + step);
+        const a = P(pts[i].lat, pts[i].lon), b = P(pts[j].lat, pts[j].lon);
+        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y);
+        ctx.strokeStyle = paceColor(pts[i].pace, trk.minPace, trk.maxPace);
+        ctx.lineWidth = 7 * k;
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+      const tail = P(pts[curIdx].lat, pts[curIdx].lon), head = P(cur.lat, cur.lon);
+      ctx.beginPath(); ctx.moveTo(tail.x, tail.y); ctx.lineTo(head.x, head.y);
+      ctx.strokeStyle = paceColor(cur.pace, trk.minPace, trk.maxPace);
+      ctx.lineWidth = 7 * k;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // S / km / F markers
+    const drawMarker = (lat, lon, label, color) => {
+      const q = P(lat, lon);
+      ctx.save();
+      ctx.beginPath(); ctx.arc(q.x, q.y, 15 * k, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(11, 16, 22, 0.92)'; ctx.fill();
+      ctx.lineWidth = 2.4 * k; ctx.strokeStyle = color; ctx.stroke();
+      ctx.fillStyle = color;
+      ctx.font = `700 ${13 * k}px Pretendard, -apple-system, sans-serif`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(label, q.x, q.y + 0.5 * k);
+      ctx.restore();
+    };
+    drawMarker(pts[0].lat, pts[0].lon, 'S', theme.accent);
+    for (const m of trk.kmMarkers) drawMarker(m.lat, m.lon, String(m.km), 'rgba(255,255,255,0.9)');
+    const lastPt = pts[pts.length - 1];
+    drawMarker(lastPt.lat, lastPt.lon, 'F', theme.marker);
+
+    // highlight pins
+    if (showHighlights && trk.highlights) {
+      const hl = trk.highlights;
+      const drawHl = (h, icon, label, color) => {
+        if (!h) return;
+        const q = P(h.lat, h.lon);
+        ctx.save();
+        ctx.beginPath(); ctx.arc(q.x, q.y, 5 * k, 0, Math.PI * 2); ctx.fillStyle = color; ctx.fill();
+        ctx.font = `700 ${14 * k}px Pretendard, -apple-system, sans-serif`;
+        const text = `${icon} ${label}`;
+        const tw = ctx.measureText(text).width;
+        const pw = tw + 22 * k, phh = 30 * k;
+        const bx = q.x - pw / 2, by = q.y - 46 * k;
+        roundRectPath(ctx, bx, by, pw, phh, 15 * k);
+        ctx.fillStyle = 'rgba(11, 16, 23, 0.92)'; ctx.fill();
+        ctx.lineWidth = 1.8 * k; ctx.strokeStyle = color; ctx.stroke();
+        ctx.fillStyle = color; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(text, q.x, by + phh / 2 + 0.5 * k);
+        ctx.restore();
+      };
+      drawHl(hl.fast, '⚡', '최고 페이스', theme.accent);
+      drawHl(hl.high, '⛰', '최고 고도', theme.marker);
+    }
+
+    // moment pins
+    for (const m of moments) {
+      if (m.progress === null) continue;
+      const mpt = getPointAtProgress(m.progress);
+      if (!mpt) continue;
+      const q = P(mpt.lat, mpt.lon);
+      ctx.save();
+      ctx.beginPath(); ctx.arc(q.x, q.y, 17 * k, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(11, 16, 23, 0.9)'; ctx.fill();
+      ctx.lineWidth = 2 * k; ctx.strokeStyle = theme.accent; ctx.stroke();
+      ctx.font = `${18 * k}px "Apple Color Emoji", "Noto Color Emoji", "Segoe UI Emoji", sans-serif`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText(m.emoji, q.x, q.y + 1 * k);
+      ctx.restore();
+    }
+
+    // runner puck
+    if (cur && p < 0.9995) {
+      const q = P(cur.lat, cur.lon);
+      ctx.save();
+      ctx.translate(q.x, q.y);
+      const grad = ctx.createRadialGradient(0, 0, 2 * k, 0, 0, 34 * k);
+      grad.addColorStop(0, rgbStr(theme.accentRgb, 0.65));
+      grad.addColorStop(1, rgbStr(theme.accentRgb, 0));
+      ctx.fillStyle = grad;
+      ctx.beginPath(); ctx.arc(0, 0, 34 * k, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(0, 0, 16 * k, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(10, 16, 22, 0.92)'; ctx.fill();
+      ctx.lineWidth = 3 * k; ctx.strokeStyle = theme.accent; ctx.stroke();
+      ctx.rotate(cur.bearing);
+      ctx.beginPath();
+      ctx.moveTo(0, -9.5 * k); ctx.lineTo(7.5 * k, 7.5 * k); ctx.lineTo(0, 3.6 * k); ctx.lineTo(-7.5 * k, 7.5 * k);
+      ctx.closePath();
+      ctx.fillStyle = theme.accent; ctx.fill();
+      ctx.restore();
+    }
+
+    // ---- HUD ----
+    const x0 = 56 * k, yTop = 62 * k;
+    ctx.save();
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = theme.accent;
+    roundRectPath(ctx, x0, yTop - 22 * k, 5.5 * k, 26 * k, 2.75 * k);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.96)';
+    ctx.font = `800 ${23 * k}px Pretendard, -apple-system, sans-serif`;
+    const fullTitle = trk.title + (trk.deviceLabel ? ` · ${trk.deviceLabel}` : '');
+    let tTitle = fullTitle;
+    const maxTitleW = W - x0 * 2 - 20 * k;
+    if (ctx.measureText(tTitle).width > maxTitleW) {
+      while (tTitle.length > 1 && ctx.measureText(tTitle + '…').width > maxTitleW) tTitle = tTitle.slice(0, -1);
+      tTitle += '…';
+    }
+    ctx.fillText(tTitle, x0 + 18 * k, yTop);
+
+    const pt = cur || getPointAtProgress(0);
+    const stats = [
+      { label: '누적 거리', val: (pt.dist / 1000).toFixed(2), unit: 'km', color: '#ffffff' },
+      { label: '현재 페이스', val: fmtPace(pt.pace), unit: '/km', color: theme.accent },
+      { label: '경과 시간', val: fmtElapsed(pt.t, trk.totalTime >= 3600), unit: '', color: '#ffffff' },
+      { label: '현재 고도', val: (pt.ele !== null && Number.isFinite(pt.ele)) ? String(Math.round(pt.ele)) : '--', unit: 'm', color: '#ffffff' }
+    ];
+    stats.forEach((s, i) => {
+      const sx = x0 + i * (W * 0.232);
+      ctx.fillStyle = s.color;
+      ctx.font = `800 ${42 * k}px Pretendard, -apple-system, sans-serif`;
+      ctx.fillText(s.val, sx, yTop + 86 * k);
+      const vw = ctx.measureText(s.val).width;
+      if (s.unit) {
+        ctx.font = `600 ${16 * k}px Pretendard, -apple-system, sans-serif`;
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+        ctx.fillText(s.unit, sx + vw + 5 * k, yTop + 86 * k);
+      }
+      ctx.font = `600 ${13 * k}px Pretendard, -apple-system, sans-serif`;
+      ctx.fillStyle = 'rgba(226, 234, 244, 0.66)';
+      ctx.fillText(s.label, sx, yTop + 108 * k);
+    });
+
+    // bottom: elevation strip + progress bar
+    const bx0 = x0, bx1 = W - x0, by = H - 58 * k;
+    const eh = 40 * k, ey = by - 46 * k;
+    if (trk.minEle !== null && trk.maxEle !== null) {
+      const eMin = trk.minEle, eSpan = Math.max(5, trk.maxEle - trk.minEle);
+      const samples = 160;
+      const traceElev = () => {
+        ctx.beginPath();
+        ctx.moveTo(bx0, ey + eh);
+        for (let i = 0; i <= samples; i++) {
+          const f = i / samples;
+          const q = getPointAtProgress(f);
+          const e = q && q.ele !== null ? q.ele : eMin;
+          const x = bx0 + f * (bx1 - bx0);
+          const y = ey + eh - ((e - eMin) / eSpan) * (eh * 0.9);
+          ctx.lineTo(x, y);
+        }
+        ctx.lineTo(bx1, ey + eh);
+        ctx.closePath();
+      };
+      ctx.save();
+      traceElev();
+      ctx.fillStyle = rgbStr(theme.elevRgb, 0.26);
+      ctx.fill();
+      const px = bx0 + (bx1 - bx0) * p;
+      ctx.save();
+      ctx.beginPath(); ctx.rect(bx0, ey - 4, Math.max(0, px - bx0), eh + 8); ctx.clip();
+      traceElev();
+      ctx.fillStyle = rgbStr(theme.elevRgb, 0.55);
+      ctx.fill();
+      ctx.restore();
+      ctx.restore();
+    }
+    roundRectPath(ctx, bx0, by, bx1 - bx0, 8 * k, 4 * k);
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.18)'; ctx.fill();
+    const pw2 = Math.max(8 * k, (bx1 - bx0) * p);
+    roundRectPath(ctx, bx0, by, pw2, 8 * k, 4 * k);
+    ctx.fillStyle = theme.accent; ctx.fill();
+    ctx.beginPath(); ctx.arc(bx0 + (bx1 - bx0) * p, by + 4 * k, 9 * k, 0, Math.PI * 2);
+    ctx.fillStyle = '#ffffff'; ctx.fill();
+    ctx.lineWidth = 2.5 * k; ctx.strokeStyle = theme.accent; ctx.stroke();
+    ctx.font = `700 ${14 * k}px Pretendard, -apple-system, sans-serif`;
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.92)'; ctx.textAlign = 'left';
+    ctx.fillText(fmtElapsed(pt.t, trk.totalTime >= 3600), bx0, by + 32 * k);
+    ctx.textAlign = 'right';
+    ctx.fillStyle = 'rgba(226, 234, 244, 0.7)';
+    ctx.fillText(fmtElapsed(trk.totalTime, trk.totalTime >= 3600), bx1, by + 32 * k);
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.6)';
+    ctx.font = `600 ${11 * k}px Pretendard, -apple-system, sans-serif`;
+    ctx.textAlign = 'right';
+    ctx.fillText('Esri World Imagery', W - 20 * k, 26 * k);
+    ctx.restore();
+
+    // photo popup card
+    let active = null;
+    for (const ph of photos) {
+      if (ph.progress === null) continue;
+      const dt = p - ph.progress;
+      if (dt >= 0 && dt <= 0.04) { active = { ph, dt }; break; }
+    }
+    if (active) {
+      const fade = Math.min(1, active.dt / 0.006, (0.04 - active.dt) / 0.006);
+      drawExportPhotoCard(ctx, W, H, k, active.ph, fade);
+    }
+  }
+
+  function fillExportOverlayState(mode) {
+    if (mode === 'prep') {
+      exportStop.style.display = '';
+      exportStop.textContent = '취소';
+      exportSave.style.display = 'none';
+      exportClose.style.display = 'none';
+    } else if (mode === 'rec') {
+      exportStop.style.display = '';
+      exportStop.textContent = '중지';
+      exportSave.style.display = 'none';
+      exportClose.style.display = 'none';
+    } else if (mode === 'done') {
+      exportStop.style.display = 'none';
+      exportClose.style.display = '';
+    } else if (mode === 'error') {
+      exportStop.style.display = 'none';
+      exportSave.style.display = 'none';
+      exportClose.style.display = '';
+    }
+  }
+
+  function failExport(msg) {
+    const st = exportState;
+    if (st) {
+      st.cancelled = true;
+      st.error = msg;
+      if (st.raf) { try { cancelAnimationFrame(st.raf); } catch (_) {} st.raf = null; }
+      if (st.audioDest && audioGraph) { try { audioGraph.gain.disconnect(st.audioDest); } catch (_) {} st.audioDest = null; }
+      if (st.audioOk) { try { bgmAudio.pause(); bgmAudio.currentTime = 0; } catch (_) {} }
+      bgmAudio.loop = bgm.loop;
+      if (st.recorder && st.recorder.state !== 'inactive') {
+        try { st.recorder.onstop = null; st.recorder.stop(); } catch (_) {}
+      }
+      if (st.stream) { try { st.stream.getTracks().forEach(t => t.stop()); } catch (_) {} }
+      exportState = null;
+    }
+    fillExportOverlayState('error');
+    exportInfo.textContent = msg;
+    showToast(msg);
+  }
+
+  function stopRecording(st) {
+    if (!st || st.ending) return;
+    st.ending = true;
+    if (st.raf) { try { cancelAnimationFrame(st.raf); } catch (_) {} st.raf = null; }
+    try {
+      if (st.recorder && st.recorder.state !== 'inactive') st.recorder.stop();
+      else finishExport(st);
+    } catch (_) { finishExport(st); }
+  }
+
+  function finishExport(st) {
+    if (st.done) return;
+    st.done = true;
+    if (st.audioDest && audioGraph) { try { audioGraph.gain.disconnect(st.audioDest); } catch (_) {} st.audioDest = null; }
+    if (st.audioOk) { try { bgmAudio.pause(); bgmAudio.currentTime = 0; } catch (_) {} }
+    bgmAudio.loop = bgm.loop;
+    if (st.stream) { try { st.stream.getTracks().forEach(t => t.stop()); } catch (_) {} }
+    if (exportState === st) exportState = null;
+    if (st.cancelled) {
+      if (st.error && st.error !== 'cancelled') {
+        exportStop.style.display = 'none';
+        exportSave.style.display = 'none';
+        exportClose.style.display = '';
+        exportInfo.textContent = st.error;
+      }
+      return;
+    }
+    if (st.chunks.length === 0) {
+      fillExportOverlayState('error');
+      exportInfo.textContent = '녹화된 내용이 없어 영상을 만들지 못했어요.';
+      return;
+    }
+    const blob = new Blob(st.chunks, { type: 'video/webm' });
+    const url = URL.createObjectURL(blob);
+    const d = new Date();
+    const pad = (n) => String(n).padStart(2, '0');
+    const stamp = `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}`;
+    const fname = `gpx-replay-${st.res.id}p-${stamp}.webm`;
+    if (lastExportUrl) { try { URL.revokeObjectURL(lastExportUrl); } catch (_) {} }
+    lastExportUrl = url;
+    exportSave.href = url;
+    exportSave.download = fname;
+    exportSave.textContent = `⬇ 영상 저장 (${(blob.size / 1048576).toFixed(1)} MB)`;
+    fillExportOverlayState('done');
+    exportSave.style.display = '';
+    exportFill.style.width = '100%';
+    exportInfo.textContent = `영상 준비 완료 · ${st.res.label} · ${Math.round(st.durMs / 1000)}초 · ${fname}${st.audioOk ? '' : (bgm.url ? ' · 무음' : '')}`;
+    lastExportInfo = { name: fname, size: blob.size, mime: blob.type, audio: !!st.audioOk };
+    try { exportSave.click(); } catch (_) {}
+  }
+
+  function startExport() {
+    if (exportState) return;
+    if (!exportSupported()) { showToast('이 브라우저는 영상 녹화(MediaRecorder)를 지원하지 않아요.'); return; }
+    if (!track || !baseTrack) { showToast('먼저 GPX 경로를 불러와 주세요.'); return; }
+    const res = EXP_RES[expResIdx];
+    const durSec = expDurSec;
+    closePlusSheet();
+    if (placingPhotoId !== null) finishPlacementSession();
+    if (photoPopOpen) dismissPhotoPop(false);
+    if (playing) setPlaying(false);
+    hideMomentPop();
+    hideHlBanner();
+
+    const canvas = expCanvas, ctx = canvas.getContext('2d');
+    canvas.width = res.w;
+    canvas.height = res.h;
+    const k = res.h / 720;
+    const view = computeFitView(track.bounds, res.w, res.h, 150 * k, 130 * k, 110 * k);
+    const st = {
+      res, view, durMs: durSec * 1000,
+      recorder: null, stream: null, raf: null,
+      stopReq: false, cancelled: false, ending: false, done: false, error: null,
+      chunks: [], blobUrl: null, started: 0, audioDest: null, audioOk: false, mime: ''
+    };
+    exportState = st;
+    exportOverlay.classList.add('show');
+    fillExportOverlayState('prep');
+    exportSave.removeAttribute('href');
+    exportSave.style.display = 'none';
+    exportFill.style.width = '0%';
+    exportInfo.textContent = '지도 타일 준비 중…';
+    try { renderExportFrame(ctx, res.w, res.h, view, 0.001); } catch (_) {}
+
+    preloadTilesForView(view, res.w, res.h).then(() => {
+      if (exportState !== st || st.cancelled) return;
+      beginRecording(st, canvas, ctx);
+    }).catch(() => {
+      if (exportState === st) beginRecording(st, canvas, ctx);
+    });
+  }
+
+  function beginRecording(st, canvas, ctx) {
+    if (st.cancelled || st.done) return;
+    let stream;
+    try { stream = canvas.captureStream(30); } catch (e) { failExport('이 브라우저에서는 캔버스 영상 캡처를 지원하지 않아요.'); return; }
+    let audioFallback = false;
+    if (bgm.url) {
+      try {
+        const g = ensureAudioGraph();
+        if (g) {
+          if (g.ctx.state === 'suspended') { try { g.ctx.resume(); } catch (_) {} }
+          st.audioDest = g.ctx.createMediaStreamDestination();
+          g.gain.connect(st.audioDest);
+          const at = st.audioDest.stream.getAudioTracks()[0];
+          if (at) { stream.addTrack(at); st.audioOk = true; }
+          else audioFallback = true;
+        } else audioFallback = true;
+      } catch (e) { audioFallback = true; st.audioOk = false; }
+    }
+    const mime = pickExportMime(st.audioOk);
+    let rec = null;
+    try {
+      rec = mime
+        ? new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: st.res.h >= 1080 ? 8000000 : 4500000 })
+        : new MediaRecorder(stream);
+    } catch (e) {
+      try { rec = new MediaRecorder(stream); } catch (e2) { failExport('이 브라우저에서는 영상 녹화를 시작할 수 없어요.'); return; }
+    }
+    st.stream = stream;
+    st.recorder = rec;
+    st.mime = mime || rec.mimeType || 'video/webm';
+    rec.ondataavailable = (e) => { if (e.data && e.data.size > 0) st.chunks.push(e.data); };
+    rec.onerror = (e) => {
+      if (st.done) return;
+      const m = (e && e.error && e.error.message) || '녹화 오류';
+      try { if (st.recorder && st.recorder.state !== 'inactive') st.recorder.stop(); } catch (_) {}
+      failExport(`녹화 중 오류가 발생했어요 (${m}).`);
+    };
+    rec.onstop = () => { if (!st.error) finishExport(st); };
+    try { rec.start(250); } catch (e) { failExport('녹화를 시작하지 못했어요.'); return; }
+    st.started = performance.now();
+    fillExportOverlayState('rec');
+    if (st.audioOk) {
+      try {
+        bgmAudio.currentTime = 0;
+        bgmAudio.loop = true;
+        const pr = bgmAudio.play();
+        if (pr && pr.catch) pr.catch(() => {});
+      } catch (_) {}
+    }
+    exportInfo.textContent = st.audioOk
+      ? '녹화 중…'
+      : (bgm.url && audioFallback ? '음악을 영상에 섞지 못해 무음으로 녹화 중…' : '녹화 중…');
+    const loopFrame = (now) => {
+      if (exportState !== st || st.cancelled) return;
+      if (!st.started) st.started = now;
+      const elapsed = now - st.started;
+      const p = Math.max(0, Math.min(1, elapsed / st.durMs));
+      try {
+        renderExportFrame(ctx, st.res.w, st.res.h, st.view, p);
+      } catch (err) {
+        if (err && err.taint) failExport('일부 위성 타일이 보안 정책(CORS)으로 막혀 영상을 만들 수 없어요. 페이지를 새로고침한 뒤 다시 시도해 주세요.');
+        else failExport('영상을 그리는 중 오류가 발생했어요.');
+        return;
+      }
+      exportFill.style.width = `${(p * 100).toFixed(1)}%`;
+      exportInfo.textContent = `${st.audioOk ? '녹화 중…' : '녹화 중 (무음)…'} ${Math.floor(elapsed / 1000)} / ${Math.round(st.durMs / 1000)}초 · ${(p * 100).toFixed(0)}%`;
+      if (elapsed >= st.durMs || st.stopReq) { stopRecording(st); return; }
+      st.raf = requestAnimationFrame(loopFrame);
+    };
+    st.raf = requestAnimationFrame(loopFrame);
+  }
+
+  function closeExportOverlay() {
+    if (exportState) {
+      // cancel while preparing/recording
+      const st = exportState;
+      st.cancelled = true;
+      st.error = 'cancelled';
+      if (st.raf) { try { cancelAnimationFrame(st.raf); } catch (_) {} st.raf = null; }
+      if (st.audioDest && audioGraph) { try { audioGraph.gain.disconnect(st.audioDest); } catch (_) {} st.audioDest = null; }
+      if (st.audioOk) { try { bgmAudio.pause(); bgmAudio.currentTime = 0; } catch (_) {} }
+      bgmAudio.loop = bgm.loop;
+      if (st.recorder && st.recorder.state !== 'inactive') { try { st.recorder.stop(); } catch (_) {} }
+      if (st.stream) { try { st.stream.getTracks().forEach(t => t.stop()); } catch (_) {} }
+      exportState = null;
+      showToast('영상 저장을 취소했어요');
+    }
+    exportOverlay.classList.remove('show');
+    exportSave.style.display = 'none';
+  }
+
+  // ============================================================
+  // Relive Plus: sheet UI
+  // ============================================================
+  function updateThemeGrid() {
+    if (!themeGrid) return;
+    themeGrid.querySelectorAll('.theme-swatch').forEach(b => {
+      const on = b.dataset.theme === theme.id;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  }
+
+  function buildThemeGrid() {
+    themeGrid.textContent = '';
+    for (const t of THEMES) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'theme-swatch';
+      b.dataset.theme = t.id;
+      const dot = document.createElement('span');
+      dot.className = 'dot';
+      dot.style.background = `linear-gradient(135deg, ${t.fast}, ${t.accent} 55%, ${t.slow})`;
+      dot.style.setProperty('--sw-glow', themeRgba(t.accent, 0.55));
+      const nm = document.createElement('span');
+      nm.textContent = t.name;
+      b.appendChild(dot);
+      b.appendChild(nm);
+      b.addEventListener('click', () => {
+        applyTheme(t.id);
+        showToast(`컬러 테마 · ${t.name}`);
+      });
+      themeGrid.appendChild(b);
+    }
+    updateThemeGrid();
+  }
+
+  function updatePhotoMsUi() {
+    photoMsRow.querySelectorAll('.opt-chip').forEach(b => b.classList.toggle('active', Number(b.dataset.ms) === popupMs));
+  }
+
+  function buildPhotoMsRow() {
+    photoMsRow.textContent = '';
+    const labels = { 1500: '1.5초', 2500: '2.5초', 4000: '4초', 6000: '6초' };
+    for (const ms of PHOTO_MS_OPTIONS) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'opt-chip';
+      b.dataset.ms = String(ms);
+      b.textContent = labels[ms] || `${ms / 1000}초`;
+      b.addEventListener('click', () => {
+        popupMs = ms;
+        try { localStorage.setItem('gpx_photo_ms', String(ms)); } catch (_) {}
+        photoPop.style.setProperty('--pop-ms', `${ms}ms`);
+        updatePhotoMsUi();
+        showToast(`사진 노출 시간 · ${b.textContent}`);
+      });
+      photoMsRow.appendChild(b);
+    }
+    updatePhotoMsUi();
+  }
+
+  function buildEmojiRow() {
+    emojiRow.textContent = '';
+    for (const em of MOMENT_EMOJIS) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'emoji-btn' + (em === momentEmoji ? ' active' : '');
+      b.dataset.emoji = em;
+      b.textContent = em;
+      b.setAttribute('aria-label', `이모지 ${em}`);
+      b.addEventListener('click', () => {
+        momentEmoji = em;
+        emojiRow.querySelectorAll('.emoji-btn').forEach(x => x.classList.toggle('active', x.dataset.emoji === em));
+      });
+      emojiRow.appendChild(b);
+    }
+  }
+
+  function updateExpRows() {
+    expResRow.querySelectorAll('.opt-chip').forEach(b => b.classList.toggle('active', Number(b.dataset.res) === expResIdx));
+    expDurRow.querySelectorAll('.opt-chip').forEach(b => b.classList.toggle('active', Number(b.dataset.dur) === expDurSec));
+  }
+
+  function buildExpRows() {
+    expResRow.textContent = '';
+    EXP_RES.forEach((r, i) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'opt-chip';
+      b.dataset.res = String(i);
+      b.textContent = r.id === '720' ? 'HD 720p' : '1080p';
+      b.addEventListener('click', () => { expResIdx = i; updateExpRows(); });
+      expResRow.appendChild(b);
+    });
+    expDurRow.textContent = '';
+    for (const d of EXP_DUR) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'opt-chip';
+      b.dataset.dur = String(d);
+      b.textContent = `${d}초`;
+      b.addEventListener('click', () => { expDurSec = d; updateExpRows(); });
+      expDurRow.appendChild(b);
+    }
+    updateExpRows();
+  }
+
+  function updateExpSupport() {
+    if (exportSupported()) {
+      expSupport.textContent = '이 브라우저는 영상 저장을 지원해요 (MediaRecorder · WebM). 해상도는 1280×720 또는 1920×1080(가로)으로 저장됩니다.';
+      expStart.disabled = false;
+    } else {
+      expSupport.textContent = '이 브라우저는 MediaRecorder / canvas 캡처를 지원하지 않아 영상 저장을 쓸 수 없어요. 다른 기능(테마·모먼트·자르기·음악)은 그대로 사용할 수 있어요.';
+      expStart.disabled = true;
+    }
+  }
+
+  function switchPlusTab(name) {
+    plusTabs.querySelectorAll('.plus-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+    plusSheet.querySelectorAll('.plus-pane').forEach(p => p.classList.toggle('active', p.dataset.pane === name));
+    const body = plusSheet.querySelector('.plus-body');
+    if (body) body.scrollTop = 0;
+  }
+
+  function openPlusSheet() {
+    if (sheetOpen) closePhotoSheet();
+    plusOpen = true;
+    updateThemeGrid();
+    updatePhotoMsUi();
+    hlToggle.setAttribute('aria-pressed', showHighlights ? 'true' : 'false');
+    renderMomentList();
+    updateTrimUi();
+    updateBgmUi();
+    updateExpSupport();
+    updateExpRows();
+    plusSheet.classList.add('show');
+    plusBackdrop.classList.add('show');
+    btnPlus.classList.add('active');
+  }
+
+  function closePlusSheet() {
+    if (!plusOpen) return;
+    plusOpen = false;
+    plusSheet.classList.remove('show');
+    plusBackdrop.classList.remove('show');
+    btnPlus.classList.remove('active');
+  }
+
+  btnPlus.addEventListener('click', () => { if (plusOpen) closePlusSheet(); else openPlusSheet(); });
+  plusClose.addEventListener('click', closePlusSheet);
+  plusBackdrop.addEventListener('click', closePlusSheet);
+  plusTabs.addEventListener('click', (e) => {
+    const b = e.target && e.target.closest ? e.target.closest('.plus-tab') : null;
+    if (b) switchPlusTab(b.dataset.tab);
+  });
+  hlToggle.addEventListener('click', () => {
+    showHighlights = !showHighlights;
+    hlToggle.setAttribute('aria-pressed', showHighlights ? 'true' : 'false');
+    try { localStorage.setItem('gpx_highlights', showHighlights ? '1' : '0'); } catch (_) {}
+    if (!showHighlights) hideHlBanner();
+    drawMap();
+    showToast(showHighlights ? '하이라이트 핀 켜짐' : '하이라이트 핀 꺼짐');
+  });
+  momentAdd.addEventListener('click', () => {
+    addMoment(momentEmoji, momentNote.value);
+    momentNote.value = '';
+  });
+  momentNote.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); addMoment(momentEmoji, momentNote.value); momentNote.value = ''; }
+  });
+  momentList.addEventListener('click', (e) => {
+    const del = e.target && e.target.closest ? e.target.closest('button[data-del]') : null;
+    if (del) {
+      e.stopPropagation();
+      deleteMoment(Number(del.dataset.del));
+      return;
+    }
+    const item = e.target && e.target.closest ? e.target.closest('.moment-item') : null;
+    if (!item) return;
+    const m = moments.find(x => x.id === Number(item.dataset.id));
+    if (!m) return;
+    if (m.progress === null) { showToast('잘린 구간 밖에 있는 모먼트예요.'); return; }
+    progress = m.progress;
+    markPhotosPassed(progress);
+    markMomentsPassed(progress);
+    markHighlightsPassed(progress);
+    updateHud(progress);
+    drawChart();
+    showMomentPop(m, { ms: 3200 });
+  });
+  momentPopClose.addEventListener('click', () => hideMomentPop());
+  trimStart.addEventListener('input', () => {
+    const a = Math.min(Number(trimStart.value) / 1000, trim.b - 0.02);
+    applyTrim(a, trim.b, { anchor: 'start' });
+  });
+  trimEnd.addEventListener('input', () => {
+    const b = Math.max(Number(trimEnd.value) / 1000, trim.a + 0.02);
+    applyTrim(trim.a, b, { anchor: 'end' });
+  });
+  trimReset.addEventListener('click', () => {
+    applyTrim(0, 1);
+    showToast('원본 구간으로 복원했어요');
+  });
+  bgmInput.addEventListener('change', (e) => {
+    const f = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (f) setBgmFile(f);
+  });
+  bgmRemove.addEventListener('click', removeBgm);
+  bgmVol.addEventListener('input', applyBgmVolume);
+  bgmLoop.addEventListener('change', () => {
+    bgm.loop = !!bgmLoop.checked;
+    bgmAudio.loop = bgm.loop;
+  });
+  expStart.addEventListener('click', startExport);
+  exportStop.addEventListener('click', () => {
+    const st = exportState;
+    if (!st) { closeExportOverlay(); return; }
+    if (st.recorder && st.recorder.state === 'recording') { st.stopReq = true; }
+    else closeExportOverlay();
+  });
+  exportClose.addEventListener('click', closeExportOverlay);
+
   // --- Satellite tile loader ---
   function getTile(z, y, x) {
     const limit = 1 << z;
@@ -2483,7 +4536,7 @@ html, body {
   // --- Map renderer ---
   function drawMap() {
     mctx.clearRect(0, 0, viewW, viewH);
-    mctx.fillStyle = '#0d141b';
+    mctx.fillStyle = theme.bg || '#0d141b';
     mctx.fillRect(0, 0, viewW, viewH);
 
     // Determine tile zoom level
@@ -2615,7 +4668,7 @@ html, body {
       mctx.restore();
     }
 
-    drawMarker(pts[0].lat, pts[0].lon, 'S', '#43f0cf');
+    drawMarker(pts[0].lat, pts[0].lon, 'S', theme.accent);
     for (const m of track.kmMarkers) {
       if (m.t <= (cur ? cur.t : 0) || progress >= 0.99 || !followCam) {
         drawMarker(m.lat, m.lon, String(m.km), 'rgba(255,255,255,0.88)');
@@ -2623,11 +4676,13 @@ html, body {
     }
     const last = pts[pts.length - 1];
     if (progress >= 0.99 || !followCam) {
-      drawMarker(last.lat, last.lon, 'F', '#f79d5c');
+      drawMarker(last.lat, last.lon, 'F', theme.marker);
     }
 
-    // 3.5 Photo camera pins & placement preview
+    // 3.5 Photo camera pins, highlight badges, moment pins & placement preview
+    drawHighlightPins();
     drawPhotoPins();
+    drawMomentPins();
     if (previewPlace) drawPlacementPreviewPin();
 
     // 4. Runner directional arrow
@@ -2637,8 +4692,8 @@ html, body {
       mctx.translate(p.x, p.y);
       // Halo glow
       const grad = mctx.createRadialGradient(0, 0, 2, 0, 0, 22);
-      grad.addColorStop(0, 'rgba(67,240,207,0.65)');
-      grad.addColorStop(1, 'rgba(67,240,207,0)');
+      grad.addColorStop(0, rgbStr(theme.accentRgb, 0.65));
+      grad.addColorStop(1, rgbStr(theme.accentRgb, 0));
       mctx.fillStyle = grad;
       mctx.beginPath();
       mctx.arc(0, 0, 22, 0, Math.PI * 2);
@@ -2650,7 +4705,7 @@ html, body {
       mctx.fillStyle = 'rgba(10, 16, 22, 0.9)';
       mctx.fill();
       mctx.lineWidth = 2;
-      mctx.strokeStyle = '#43f0cf';
+      mctx.strokeStyle = theme.accent;
       mctx.stroke();
 
       // Directional triangle
@@ -2661,7 +4716,7 @@ html, body {
       mctx.lineTo(0, 2.5);
       mctx.lineTo(-5, 5);
       mctx.closePath();
-      mctx.fillStyle = '#43f0cf';
+      mctx.fillStyle = theme.accent;
       mctx.fill();
       mctx.restore();
     }
@@ -2716,8 +4771,8 @@ html, body {
       cctx.lineTo(xOf(1), padT + h);
       cctx.closePath();
       const gradE = cctx.createLinearGradient(0, padT, 0, padT + h);
-      gradE.addColorStop(0, 'rgba(124, 140, 248, 0.36)');
-      gradE.addColorStop(1, 'rgba(124, 140, 248, 0.03)');
+      gradE.addColorStop(0, rgbStr(theme.elevRgb, 0.36));
+      gradE.addColorStop(1, rgbStr(theme.elevRgb, 0.03));
       cctx.fillStyle = gradE;
       cctx.fill();
 
@@ -2726,16 +4781,16 @@ html, body {
         const x = xOf(i / samples), y = yEle(eles[i]);
         if (i === 0) cctx.moveTo(x, y); else cctx.lineTo(x, y);
       }
-      cctx.strokeStyle = 'rgba(148, 162, 255, 0.75)';
+      cctx.strokeStyle = rgbStr(theme.elevRgb, 0.85);
       cctx.lineWidth = 1.4;
       cctx.stroke();
     }
 
-    // 2. Pace line (gradient mint -> amber)
+    // 2. Pace line (theme gradient fast -> mid -> slow)
     const pGrad = cctx.createLinearGradient(padL, 0, padL + w, 0);
-    pGrad.addColorStop(0, '#43f0cf');
-    pGrad.addColorStop(0.55, '#f7e16c');
-    pGrad.addColorStop(1, '#f79d5c');
+    pGrad.addColorStop(0, theme.fast);
+    pGrad.addColorStop(0.55, theme.mid);
+    pGrad.addColorStop(1, theme.slow);
 
     // Full faded pace curve
     cctx.save();
@@ -2782,7 +4837,7 @@ html, body {
     cctx.fillStyle = '#fff';
     cctx.fill();
     cctx.lineWidth = 2;
-    cctx.strokeStyle = '#43f0cf';
+    cctx.strokeStyle = theme.accent;
     cctx.stroke();
 
     // 4. Km tick labels
@@ -2805,6 +4860,14 @@ html, body {
       if (mx < 4 || mx > chartW - 4) continue;
       drawChartPhotoMarker(mx, 5.5, ph.id === activePhotoId);
     }
+
+    // 6. Moment markers along the scrubber
+    for (const m of moments) {
+      if (m.progress === null) continue;
+      const mx = xOf(m.progress);
+      if (mx < 5 || mx > chartW - 5) continue;
+      drawChartMomentMarker(mx, 16, m.emoji, m.id === momentPopId);
+    }
   }
 
   // --- Playback ---
@@ -2821,8 +4884,11 @@ html, body {
         finishDismissed = false;
         finishCard.classList.remove('show');
         markPhotosPassed(0);
+        markMomentsPassed(0);
+        markHighlightsPassed(0);
       }
     }
+    syncBgm();
   }
 
   function updateCamUi() {
@@ -2861,11 +4927,14 @@ html, body {
     finishDismissed = false;
     finishCard.classList.remove('show');
     markPhotosPassed(0);
+    markMomentsPassed(0);
+    markHighlightsPassed(0);
     followCam = true;
     updateCamUi();
     targetZoom = Math.min(15.8, Math.max(14.8, targetZoom));
     updateHud(0);
     drawChart();
+    if (bgm.url) { try { bgmAudio.currentTime = 0; } catch (_) {} }
     setPlaying(true);
   });
   btnViewMap.addEventListener('click', () => {
@@ -2879,6 +4948,8 @@ html, body {
   seekSlider.addEventListener('input', () => {
     progress = Number(seekSlider.value) / 1000;
     markPhotosPassed(progress);
+    markMomentsPassed(progress);
+    markHighlightsPassed(progress);
     updateHud(progress);
     drawChart();
   });
@@ -2891,6 +4962,8 @@ html, body {
     const f = Math.max(0, Math.min(1, (clientX - rect.left) / Math.max(1, rect.width)));
     progress = f;
     markPhotosPassed(progress);
+    markMomentsPassed(progress);
+    markHighlightsPassed(progress);
     updateHud(progress);
     drawChart();
   }
@@ -2938,6 +5011,17 @@ html, body {
       if (d <= 24 && d < bestD) { hit = ph; bestD = d; }
     }
     if (hit) { openPhotoCard(hit, { source: 'pin' }); return; }
+    // moment pins open their emoji + note card
+    let mHit = null, mBest = Infinity;
+    for (const m of moments) {
+      if (m.progress === null) continue;
+      const pt = getPointAtProgress(m.progress);
+      if (!pt) continue;
+      const p = project(pt.lat, pt.lon);
+      const d = Math.hypot(p.x - x, p.y - y);
+      if (d <= 22 && d < mBest) { mHit = m; mBest = d; }
+    }
+    if (mHit) { showMomentPop(mHit, { ms: 4000 }); return; }
     if (photoPopOpen) closePhotoCard(true); // tapping the map outside the card acts like "계속"
   }
   mapCanvas.addEventListener('pointerdown', (e) => {
@@ -3046,6 +5130,8 @@ html, body {
       const prevProgress = progress;
       progress = Math.min(1, progress + advance);
       if (autoPopup) checkPhotoCrossing(prevProgress, progress);
+      checkMomentCrossing(prevProgress, progress);
+      checkHighlightCrossing(prevProgress, progress);
       updateHud(progress);
       drawChart();
       if (progress >= 1) setPlaying(false);
@@ -3066,10 +5152,23 @@ html, body {
 
   // Boot
   resize();
+  buildThemeGrid();
+  buildPhotoMsRow();
+  buildEmojiRow();
+  buildExpRows();
+  photoPop.style.setProperty('--pop-ms', `${popupMs}ms`);
+  applyTheme(savedThemeId, false);
+  hlToggle.setAttribute('aria-pressed', showHighlights ? 'true' : 'false');
+  bgmLoop.checked = bgm.loop;
+  applyBgmVolume();
+  updateBgmUi();
+  updateExpSupport();
   loadTrack(buildSampleTrack(), false);
   // Start sample preview at ~35% so the satellite route + glowing HUD look alive immediately on open!
   progress = 0.35;
   markPhotosPassed(progress);
+  markMomentsPassed(progress);
+  markHighlightsPassed(progress);
   updatePhotoButton();
   updateHud(progress);
   fitBounds(true);
@@ -3080,6 +5179,7 @@ html, body {
   window.gpxReplayDebug = Object.freeze({
     photos: () => photos.map(p => ({
       id: p.id, name: p.name, matchType: p.matchType, progress: p.progress, passed: p.passed,
+      hiddenByTrim: !!p.hiddenByTrim, baseT: p.baseT,
       exif: p.exif ? { timeLocal: p.exif.timeLocal, offsetMin: p.exif.offsetMin, lat: p.exif.lat, lon: p.exif.lon } : null
     })),
     pinScreenPos: (id) => {
@@ -3090,9 +5190,34 @@ html, body {
       const p = project(pt.lat, pt.lon);
       return { x: p.x, y: p.y };
     },
+    moments: () => moments.map(m => ({ id: m.id, emoji: m.emoji, note: m.note, progress: m.progress, baseT: m.baseT, passed: m.passed, hiddenByTrim: !!m.hiddenByTrim })),
+    momentScreenPos: (id) => {
+      const m = moments.find(x => x.id === id);
+      if (!m || m.progress === null) return null;
+      const pt = getPointAtProgress(m.progress);
+      if (!pt) return null;
+      const p = project(pt.lat, pt.lon);
+      return { x: p.x, y: p.y };
+    },
+    highlights: () => {
+      if (!track || !track.highlights) return null;
+      const hl = track.highlights;
+      const simp = (h) => h ? { progress: h.progress, dist: h.dist, passed: h.passed, lat: h.lat, lon: h.lon,
+        pace: h.pace !== undefined ? h.pace : undefined, ele: h.ele !== undefined ? h.ele : undefined } : null;
+      return { fast: simp(hl.fast), high: simp(hl.high) };
+    },
+    themes: () => THEMES.map(t => ({ id: t.id, name: t.name, accent: t.accent })),
+    exportList: () => lastExportInfo,
     state: () => ({
       progress, playing, autoPopup, photoPopOpen, placingPhotoId,
-      totalTime: track ? track.totalTime : 0, totalDist: track ? track.totalDist : 0
+      totalTime: track ? track.totalTime : 0, totalDist: track ? track.totalDist : 0,
+      baseTotalTime: baseTrack ? baseTrack.totalTime : 0, baseTotalDist: baseTrack ? baseTrack.totalDist : 0,
+      avgPace: track ? track.avgPace : null,
+      theme: theme.id, popupMs, showHighlights, trimA: trim.a, trimB: trim.b,
+      moments: moments.length, bgm: bgm.name, bgmPlaying: bgm.url ? !bgmAudio.paused : false,
+      plusOpen, exportSupported: exportSupported(), exporting: !!exportState,
+      hlBannerShown: hlBanner.classList.contains('show'),
+      momentPopShown: momentPop.classList.contains('show')
     })
   });
 })();
