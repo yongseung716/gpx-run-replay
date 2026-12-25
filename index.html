@@ -19,6 +19,7 @@
 <meta property="og:description" content="GPX 러닝 기록을 위성지도 위에서 생생하게 리플레이">
 <meta property="og:image" content="https://yongseung716.github.io/gpx-run-replay/icon-512.png">
 <meta property="og:url" content="https://yongseung716.github.io/gpx-run-replay/">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.2/dist/maplibre-gl.css">
 <style>
 /*
   Three looks considered:
@@ -1151,11 +1152,110 @@ html, body {
   .moment-pop { top: calc(206px + var(--safe-t)); }
   .hl-banner { top: calc(178px + var(--safe-t)); font-size: 11.5px; }
 }
+/* ===== 3D terrain flyover (MapLibre GL JS + AWS Terrarium DEM) ===== */
+#mapCanvas.hidden2d { visibility: hidden; }
+#map3d {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  z-index: 1; display: none; background: transparent;
+}
+#map3d.show { display: block; }
+#map3d .maplibregl-canvas { outline: none; }
+#map3d .maplibregl-marker { cursor: default; }
+#map3dExport {
+  position: fixed; left: -12000px; top: 0; width: 1280px; height: 720px;
+  opacity: 0; pointer-events: none; z-index: -1;
+}
+.tool-btn.mode-btn { font-size: 13px; font-weight: 800; letter-spacing: -0.02em; }
+.tool-btn.mode-btn.active {
+  background: color-mix(in srgb, var(--accent) 22%, rgba(14, 19, 26, 0.78));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent), 0 0 16px color-mix(in srgb, var(--accent) 35%, transparent);
+}
+.tool-btn.mode-btn.unavailable { opacity: 0.45; }
+
+/* 3D HTML markers (anchored to terrain by MapLibre) */
+.m3d-runner { width: 44px; height: 44px; pointer-events: none; position: relative; }
+.m3d-runner-inner { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+.m3d-runner-glow {
+  position: absolute; width: 44px; height: 44px; border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--accent) 70%, transparent) 0%, transparent 70%);
+  animation: m3dPulse 1.6s ease-out infinite;
+}
+@keyframes m3dPulse {
+  0% { transform: scale(0.55); opacity: 0.9; }
+  100% { transform: scale(1.35); opacity: 0; }
+}
+.m3d-runner-puck {
+  position: relative; width: 24px; height: 24px; border-radius: 50%;
+  background: rgba(10, 16, 22, 0.92); border: 2px solid var(--accent);
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.55), 0 0 14px color-mix(in srgb, var(--accent) 55%, transparent);
+}
+.m3d-runner-arrow { display: flex; color: var(--accent); }
+.m3d-runner-arrow svg { width: 14px; height: 14px; display: block; }
+
+.m3d-pin { width: 36px; height: 36px; cursor: pointer; position: relative; }
+.m3d-pin-ring {
+  position: absolute; inset: 0; border-radius: 50%;
+  background: rgba(255, 255, 255, 0.96); border: 2px solid rgba(255,255,255,0.96);
+  box-shadow: 0 2px 10px rgba(0,0,0,0.55); overflow: hidden;
+  display: flex; align-items: center; justify-content: center;
+  transition: transform 0.15s;
+}
+.m3d-pin:active .m3d-pin-ring { transform: scale(0.92); }
+.m3d-pin.active .m3d-pin-ring { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 45%, transparent), 0 0 18px color-mix(in srgb, var(--accent) 60%, transparent); }
+.m3d-pin-img { position: absolute; inset: 2px; border-radius: 50%; background: #16212c center/cover no-repeat; }
+.m3d-preview {
+  width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--marker);
+  background: var(--marker); display: flex; align-items: center; justify-content: center;
+  animation: m3dPreviewPulse 1.3s ease-out infinite; position: relative;
+}
+@keyframes m3dPreviewPulse {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--marker) 70%, transparent); }
+  100% { box-shadow: 0 0 0 18px transparent; }
+}
+.m3d-preview-img { position: absolute; inset: 3px; border-radius: 50%; background: #16212c center/cover no-repeat; }
+
+.m3d-moment {
+  width: 34px; height: 34px; border-radius: 50%; cursor: pointer;
+  background: rgba(11, 16, 23, 0.92); border: 2px solid var(--accent);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 17px; line-height: 1;
+  box-shadow: 0 2px 10px rgba(0,0,0,0.55);
+  font-family: "Apple Color Emoji", "Noto Color Emoji", "Segoe UI Emoji", sans-serif;
+}
+.m3d-moment.active { background: var(--accent); border-color: #fff; box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 40%, transparent); }
+
+.m3d-stop {
+  width: 22px; height: 22px; border-radius: 50%;
+  background: rgba(11, 16, 22, 0.92); border: 1.8px solid #f2f6fa;
+  color: #f2f6fa; font-size: 10px; font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 1px 6px rgba(0,0,0,0.5);
+  font-family: Pretendard, -apple-system, sans-serif;
+  pointer-events: none;
+}
+.m3d-stop-start { border-color: var(--accent); color: var(--accent); }
+.m3d-stop-finish { border-color: var(--marker); color: var(--marker); }
+
+.m3d-hl { display: flex; flex-direction: column; align-items: center; gap: 2px; pointer-events: none; }
+.m3d-hl-label {
+  padding: 3px 9px; border-radius: 11px; white-space: nowrap;
+  background: rgba(11, 16, 23, 0.92); border: 1.4px solid var(--hl-color, var(--accent));
+  color: var(--hl-color, var(--accent)); font-size: 10.5px; font-weight: 700;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.45);
+  font-family: Pretendard, -apple-system, sans-serif;
+}
+.m3d-hl-dot {
+  width: 9px; height: 9px; border-radius: 50%; background: var(--hl-color, var(--accent));
+  border: 1.5px solid rgba(0,0,0,0.6); box-shadow: 0 0 6px rgba(0,0,0,0.6);
+}
 </style>
 </head>
 <body>
 <div class="app" id="appRoot">
   <canvas id="mapCanvas"></canvas>
+  <div id="map3d" aria-hidden="true"></div>
+  <div id="map3dExport" aria-hidden="true"></div>
   <div class="top-scrim"></div>
   <div class="bottom-scrim"></div>
 
@@ -1210,6 +1310,7 @@ html, body {
   </div>
 
   <div class="map-tools">
+    <button class="tool-btn mode-btn" id="btn3D" title="3D 입체 지형으로 전환" aria-label="3D 입체 지형 / 2D 전환" aria-pressed="false">3D</button>
     <button class="tool-btn plus-btn" id="btnPlus" title="Relive Plus 기능 (테마·모먼트·자르기·음악·영상)" aria-label="Relive Plus 기능" aria-haspopup="dialog">
       <svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M12 2.2l1.9 5.4 5.6.5-4.2 3.7 1.3 5.5L12 14.4l-4.6 2.9 1.3-5.5L4.5 8.1l5.6-.5L12 2.2z"/><path d="M19.4 14.2l.8 2.3 2.3.8-2.3.8-.8 2.3-.8-2.3-2.3-.8 2.3-.8.8-2.3z" opacity="0.85"/><path d="M4.8 15.6l.6 1.7 1.7.6-1.7.6-.6 1.7-.6-1.7-1.7-.6 1.7-.6.6-1.7z" opacity="0.85"/></svg>
     </button>
@@ -1346,6 +1447,8 @@ html, body {
         <div class="theme-grid" id="themeGrid"></div>
         <div class="pane-title">사진 노출 시간 <span class="pane-hint">자동 팝업 카드 유지 시간</span></div>
         <div class="chip-row" id="photoMsRow"></div>
+        <div class="pane-title">3D 지형 입체감 <span class="pane-hint">3D 모드에서 산·언덕 높이</span></div>
+        <div class="chip-row" id="terrainExagRow"></div>
         <div class="pane-title">하이라이트 핀</div>
         <div class="toggle-row">
           <span>⚡ 최고 페이스 · ⛰ 최고 고도 배지</span>
@@ -1418,6 +1521,7 @@ html, body {
   <div class="drop-mask" id="dropMask">여기에 GPX 파일을 놓으세요</div>
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.2/dist/maplibre-gl.js"></script>
 <script>
 (() => {
   'use strict';
@@ -1459,6 +1563,10 @@ html, body {
   const btnViewMap = document.getElementById('btnViewMap');
   const toastEl = document.getElementById('toast');
   const dropMask = document.getElementById('dropMask');
+  const map3dEl = document.getElementById('map3d');
+  const map3dExportEl = document.getElementById('map3dExport');
+  const btn3D = document.getElementById('btn3D');
+  const terrainExagRow = document.getElementById('terrainExagRow');
 
   // Photo UI refs
   const btnPhoto = document.getElementById('btnPhoto');
@@ -1667,6 +1775,34 @@ html, body {
   const tileCache = new Map();
   const MAX_TILES = 160;
   let tileLoadsPending = false;
+
+  // ============================================================
+  // 3D terrain flyover state (MapLibre GL JS + AWS Terrarium DEM)
+  // ============================================================
+  // NOTE: generated for the Pickle mini-app with local lib path + api/ tile & DEM proxies
+  const MAP3D_LIB_MODE = 'cdn'; // 'cdn' (GitHub Pages) | 'local' (mini-app)
+  const MAP3D_IMAGERY_URL = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
+  const MAP3D_DEM_URL = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png';
+  const TERRAIN_EXAG_OPTIONS = [1.0, 1.5, 2.2];
+  let terrainExag = 1.5;
+  try {
+    const v = parseFloat(localStorage.getItem('gpx_terrain_exag') || '');
+    if (TERRAIN_EXAG_OPTIONS.includes(v)) terrainExag = v;
+  } catch (_) {}
+  let viewMode = '2d';
+  let savedViewMode = '3d';
+  try { if (localStorage.getItem('gpx_view_mode') === '2d') savedViewMode = '2d'; } catch (_) {}
+
+  const M3 = {
+    map: null, ready: false, failed: false, watchdog: null, idleSeen: false, errCount: 0,
+    progCam: false, mode: 'overview', // 'overview' | 'follow' | 'intro' | 'outro'
+    intro: null, outro: null,
+    cam: { lat: 35.311, lon: 128.976, zoom: 14.5, pitch: 58, bearing: -18, init: false },
+    followZoom: 15.0,
+    ghostRef: null, themeId: null, lastProgressSent: -1, lastRouteTs: 0,
+    markers: { runner: null, stops: [], photos: new Map(), moments: new Map(), highlights: [], preview: null }
+  };
+  let exp3DMap = null;
 
   // --- Helpers ---
   let toastTimer = null;
@@ -2031,7 +2167,9 @@ html, body {
     updateTrimUi();
     if (plusOpen) renderMomentList();
 
+    if (viewMode === '3d') { M3.mode = 'overview'; M3.intro = null; M3.outro = null; }
     fitBounds(true);
+    if (viewMode === '3d') refresh3DScene(true);
     updateHud(0);
     drawChart();
     if (autoPlay) setPlaying(true);
@@ -2255,6 +2393,10 @@ html, body {
 
   function fitBounds(instant = false) {
     if (!track) return;
+    if (viewMode === '3d') {
+      if (M3.ready && M3.mode === 'overview') { fit3DOverview(instant); refresh3DScene(true); }
+      return;
+    }
     const { minLat, maxLat, minLon, maxLon } = track.bounds;
     const cLat = (minLat + maxLat) / 2;
     const cLon = (minLon + maxLon) / 2;
@@ -2933,6 +3075,11 @@ html, body {
       targetLat = pt.lat;
       targetLon = pt.lon;
       targetZoom = Math.max(targetZoom, 15.4);
+      if (viewMode === '3d' && M3.ready && M3.map) {
+        M3.mode = 'overview';
+        M3.intro = null; M3.outro = null;
+        ease3DTo({ lat: pt.lat, lon: pt.lon, zoom: Math.max(M3.map.getZoom(), 14.6), pitch: 55, bearing: M3.map.getBearing() }, 380);
+      }
     }
     drawMap();
     drawChart();
@@ -3859,6 +4006,15 @@ html, body {
       ctx.restore();
     }
 
+    drawExportOverlays(ctx, W, H, p, P);
+  }
+
+  function drawExportOverlays(ctx, W, H, p, P) {
+    if (!track) return;
+    const k = H / 720;
+    const trk = track;
+    const pts = trk.pts;
+    const cur = getPointAtProgress(p);
     // S / km / F markers
     const drawMarker = (lat, lon, label, color) => {
       const q = P(lat, lon);
@@ -4037,7 +4193,7 @@ html, body {
     ctx.fillStyle = 'rgba(255, 255, 255, 0.6)';
     ctx.font = `600 ${11 * k}px Pretendard, -apple-system, sans-serif`;
     ctx.textAlign = 'right';
-    ctx.fillText('Esri World Imagery', W - 20 * k, 26 * k);
+    ctx.fillText(viewMode === '3d' ? 'Esri World Imagery · AWS Terrain' : 'Esri World Imagery', W - 20 * k, 26 * k);
     ctx.restore();
 
     // photo popup card
@@ -4076,6 +4232,7 @@ html, body {
 
   function failExport(msg) {
     const st = exportState;
+    destroyExport3DMap();
     if (st) {
       st.cancelled = true;
       st.error = msg;
@@ -4107,6 +4264,7 @@ html, body {
   function finishExport(st) {
     if (st.done) return;
     st.done = true;
+    destroyExport3DMap();
     if (st.audioDest && audioGraph) { try { audioGraph.gain.disconnect(st.audioDest); } catch (_) {} st.audioDest = null; }
     if (st.audioOk) { try { bgmAudio.pause(); bgmAudio.currentTime = 0; } catch (_) {} }
     bgmAudio.loop = bgm.loop;
@@ -4145,7 +4303,7 @@ html, body {
     try { exportSave.click(); } catch (_) {}
   }
 
-  function startExport() {
+  function startExport(force2D) {
     if (exportState) return;
     if (!exportSupported()) { showToast('이 브라우저는 영상 녹화(MediaRecorder)를 지원하지 않아요.'); return; }
     if (!track || !baseTrack) { showToast('먼저 GPX 경로를 불러와 주세요.'); return; }
@@ -4167,7 +4325,8 @@ html, body {
       res, view, durMs: durSec * 1000,
       recorder: null, stream: null, raf: null,
       stopReq: false, cancelled: false, ending: false, done: false, error: null,
-      chunks: [], blobUrl: null, started: 0, audioDest: null, audioOk: false, mime: ''
+      chunks: [], blobUrl: null, started: 0, audioDest: null, audioOk: false, mime: '',
+      kind3D: false, tried3D: false
     };
     exportState = st;
     exportOverlay.classList.add('show');
@@ -4178,12 +4337,12 @@ html, body {
     exportInfo.textContent = '지도 타일 준비 중…';
     try { renderExportFrame(ctx, res.w, res.h, view, 0.001); } catch (_) {}
 
-    preloadTilesForView(view, res.w, res.h).then(() => {
-      if (exportState !== st || st.cancelled) return;
-      beginRecording(st, canvas, ctx);
-    }).catch(() => {
-      if (exportState === st) beginRecording(st, canvas, ctx);
-    });
+    if (viewMode === '3d' && M3.map && M3.ready && force2D !== true) {
+      exportInfo.textContent = '3D 지형 준비 중…';
+      startExport3D(st, canvas, ctx);
+    } else {
+      startExport2D(st, canvas, ctx);
+    }
   }
 
   function beginRecording(st, canvas, ctx) {
@@ -4244,8 +4403,10 @@ html, body {
       const elapsed = now - st.started;
       const p = Math.max(0, Math.min(1, elapsed / st.durMs));
       try {
-        renderExportFrame(ctx, st.res.w, st.res.h, st.view, p);
+        if (st.kind3D) renderExportFrame3D(ctx, st.res.w, st.res.h, p);
+        else renderExportFrame(ctx, st.res.w, st.res.h, st.view, p);
       } catch (err) {
+        if (st.kind3D) { fallback3DExportDuringRecording(st); return; }
         if (err && err.taint) failExport('일부 위성 타일이 보안 정책(CORS)으로 막혀 영상을 만들 수 없어요. 페이지를 새로고침한 뒤 다시 시도해 주세요.');
         else failExport('영상을 그리는 중 오류가 발생했어요.');
         return;
@@ -4259,6 +4420,7 @@ html, body {
   }
 
   function closeExportOverlay() {
+    destroyExport3DMap();
     if (exportState) {
       // cancel while preparing/recording
       const st = exportState;
@@ -4406,6 +4568,7 @@ html, body {
     plusOpen = true;
     updateThemeGrid();
     updatePhotoMsUi();
+    updateTerrainExagUi();
     hlToggle.setAttribute('aria-pressed', showHighlights ? 'true' : 'false');
     renderMomentList();
     updateTrimUi();
@@ -4464,6 +4627,7 @@ html, body {
     markMomentsPassed(progress);
     markHighlightsPassed(progress);
     updateHud(progress);
+    on3DScrub();
     drawChart();
     showMomentPop(m, { ms: 3200 });
   });
@@ -4491,7 +4655,7 @@ html, body {
     bgm.loop = !!bgmLoop.checked;
     bgmAudio.loop = bgm.loop;
   });
-  expStart.addEventListener('click', startExport);
+  expStart.addEventListener('click', () => startExport());
   exportStop.addEventListener('click', () => {
     const st = exportState;
     if (!st) { closeExportOverlay(); return; }
@@ -4545,8 +4709,920 @@ html, body {
     scaleText.textContent = chosen >= 1000 ? `${chosen / 1000} km` : `${chosen} m`;
   }
 
+  // ============================================================
+  // 3D terrain flyover: MapLibre GL JS + AWS Open Data Terrarium DEM (no API key, no cost)
+  // ============================================================
+  function clampNum(v, a, b) { return Math.max(a, Math.min(b, v)); }
+  function normAngle180(a) { return ((a + 180) % 360 + 360) % 360 - 180; }
+
+  function webglAvailable() {
+    try {
+      const c = document.createElement('canvas');
+      const gl = c.getContext('webgl2') || c.getContext('webgl') || c.getContext('experimental-webgl');
+      if (!gl) return false;
+      const lose = gl.getExtension && gl.getExtension('WEBGL_lose_context');
+      if (lose) { try { lose.loseContext(); } catch (_) {} }
+      return true;
+    } catch (_) { return false; }
+  }
+  function map3DAvailable() {
+    return !!(window.maplibregl && typeof window.maplibregl.Map === 'function' && webglAvailable());
+  }
+
+  function map3DSky() {
+    return {
+      'sky-color': '#7db0e4',
+      'sky-horizon-blend': 0.72,
+      'horizon-color': '#dde9f4',
+      'horizon-fog-blend': 0.55,
+      'fog-color': '#c4d3e0',
+      'fog-ground-blend': 0.86,
+      'atmosphere-blend': 0.62
+    };
+  }
+
+  function build3DStyle() {
+    const emptyFC = { type: 'FeatureCollection', features: [] };
+    return {
+      version: 8,
+      name: 'gpx-replay-3d',
+      sources: {
+        'satellite': { type: 'raster', tiles: [MAP3D_IMAGERY_URL], tileSize: 256, minzoom: 0, maxzoom: 19, attribution: 'Esri World Imagery' },
+        'terrain': { type: 'raster-dem', tiles: [MAP3D_DEM_URL], tileSize: 256, encoding: 'terrarium', minzoom: 0, maxzoom: 15, attribution: 'AWS Terrain Tiles' },
+        'route-ghost': { type: 'geojson', data: emptyFC },
+        'route-played': { type: 'geojson', data: { type: 'FeatureCollection', features: [] } }
+      },
+      layers: [
+        { id: 'bg', type: 'background', paint: { 'background-color': theme.bg || '#0b0f14' } },
+        { id: 'satellite', type: 'raster', source: 'satellite', paint: { 'raster-opacity': 1, 'raster-fade-duration': 250 } },
+        { id: 'route-ghost-glow', type: 'line', source: 'route-ghost', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#ffffff', 'line-width': 10, 'line-opacity': 0.12, 'line-blur': 4 } },
+        { id: 'route-ghost', type: 'line', source: 'route-ghost', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#ffffff', 'line-width': 3, 'line-opacity': 0.32 } },
+        { id: 'route-played-glow', type: 'line', source: 'route-played', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': ['get', 'color'], 'line-width': 18, 'line-opacity': 0.22, 'line-blur': 8 } },
+        { id: 'route-played-glow2', type: 'line', source: 'route-played', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': ['get', 'color'], 'line-width': 9, 'line-opacity': 0.46, 'line-blur': 3.5 } },
+        { id: 'route-played', type: 'line', source: 'route-played', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': ['get', 'color'], 'line-width': 4.4, 'line-opacity': 0.98 } }
+      ],
+      terrain: { source: 'terrain', exaggeration: terrainExag },
+      sky: map3DSky()
+    };
+  }
+
+  function clear3DWatchdog() {
+    if (M3.watchdog) { clearTimeout(M3.watchdog); M3.watchdog = null; }
+  }
+  function start3DWatchdog() {
+    clear3DWatchdog();
+    M3.watchdog = setTimeout(() => {
+      M3.watchdog = null;
+      if (viewMode === '3d' && M3.map && !M3.ready) fallback3DTo2D('3D 지도를 불러오지 못해 2D로 전환했어요.');
+      else if (viewMode === '3d' && M3.map && M3.ready && !M3.idleSeen && M3.errCount > 6) fallback3DTo2D('3D 지도 타일을 불러오지 못해 2D로 전환했어요.');
+    }, 12000);
+  }
+
+  function on3DError() {
+    M3.errCount++;
+    if (!M3.idleSeen && M3.errCount > 30 && viewMode === '3d') fallback3DTo2D('3D 지도 타일을 불러오지 못해 2D로 전환했어요.');
+  }
+
+  function on3DUserInteract() {
+    if (M3.progCam || M3.camTween) return;
+    if (M3.mode === 'intro' || M3.mode === 'outro') { M3.mode = 'overview'; M3.intro = null; M3.outro = null; }
+    if (M3.mode === 'follow') M3.mode = 'overview';
+    if (followCam) { followCam = false; updateCamUi(); }
+  }
+
+  function on3DStyleLoad() {
+    if (!M3.map || !track) return;
+    try { M3.map.setTerrain({ source: 'terrain', exaggeration: terrainExag }); } catch (_) {}
+    try { M3.map.setSky(map3DSky()); } catch (_) {}
+    M3.ready = true;
+    M3.themeId = null;
+    M3.ghostRef = null;
+    M3.lastProgressSent = -1;
+    refresh3DScene(true);
+    M3.mode = 'overview';
+    fit3DOverview(true);
+    updateScaleBar3D();
+  }
+
+  function ensureMap3D() {
+    if (M3.map) return true;
+    if (!map3DAvailable()) return false;
+    try {
+      const map = new window.maplibregl.Map({
+        container: map3dEl,
+        style: build3DStyle(),
+        center: [M3.cam.lon, M3.cam.lat],
+        zoom: M3.cam.zoom,
+        pitch: M3.cam.pitch,
+        bearing: M3.cam.bearing,
+        maxPitch: 78,
+        minZoom: 8,
+        maxZoom: 19,
+        attributionControl: false,
+        antialias: true,
+        canvasContextAttributes: { antialias: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' },
+        fadeDuration: 120,
+        dragRotate: true,
+        pitchWithRotate: true
+      });
+      M3.map = map;
+      M3.ready = false;
+      M3.idleSeen = false;
+      M3.errCount = 0;
+      M3.camTween = false;
+      map.on('style.load', on3DStyleLoad);
+      map.on('idle', () => { M3.idleSeen = true; clear3DWatchdog(); });
+      map.on('error', on3DError);
+      map.on('dragstart', on3DUserInteract);
+      map.on('rotatestart', on3DUserInteract);
+      map.on('pitchstart', on3DUserInteract);
+      map.on('zoom', () => {
+        if (M3.progCam || M3.camTween) return;
+        if (M3.mode === 'follow') {
+          M3.followZoom = clampNum(map.getZoom(), 11.5, 18);
+          M3.cam.zoom = M3.followZoom;
+        }
+      });
+      const cv = map.getCanvas();
+      if (cv) cv.addEventListener('webglcontextlost', (ev) => { try { ev.preventDefault(); } catch (_) {} fallback3DTo2D('3D 그래픽이 끊겨 2D로 전환했어요.'); }, false);
+      start3DWatchdog();
+      return true;
+    } catch (_) {
+      M3.failed = true;
+      M3.map = null;
+      return false;
+    }
+  }
+
+  function fallback3DTo2D(msg) {
+    clear3DWatchdog();
+    if (M3.map) {
+      try { M3.map.remove(); } catch (_) {}
+      M3.map = null;
+    }
+    M3.ready = false;
+    M3.idleSeen = false;
+    M3.intro = null; M3.outro = null;
+    M3.markers = { runner: null, stops: [], photos: new Map(), moments: new Map(), highlights: [], preview: null };
+    if (viewMode === '3d') {
+      viewMode = '2d';
+      map3dEl.classList.remove('show');
+      mapCanvas.classList.remove('hidden2d');
+      saveViewMode('2d');
+      update3DButton();
+      sync2DCamFromState();
+      drawMap();
+      drawChart();
+    }
+    if (msg) showToast(msg);
+  }
+
+  function saveViewMode(mode) {
+    try { localStorage.setItem('gpx_view_mode', mode); } catch (_) {}
+  }
+
+  function update3DButton() {
+    if (!btn3D) return;
+    const available = map3DAvailable();
+    if (!available) {
+      btn3D.classList.add('unavailable');
+      btn3D.classList.remove('active');
+      btn3D.textContent = '3D';
+      btn3D.title = '이 브라우저에서는 3D 입체 지형을 쓸 수 없어요';
+      btn3D.setAttribute('aria-pressed', 'false');
+      return;
+    }
+    const on = viewMode === '3d';
+    btn3D.classList.toggle('active', on);
+    btn3D.classList.remove('unavailable');
+    btn3D.textContent = on ? '2D' : '3D';
+    btn3D.title = on ? '2D 지도로 전환' : '3D 입체 지형으로 전환';
+    btn3D.setAttribute('aria-pressed', on ? 'true' : 'false');
+  }
+
+  function sync2DCamFromState() {
+    if (!track) return;
+    if (followCam && progress < 0.995) {
+      const pt = getPointAtProgress(progress);
+      if (pt) {
+        const z = clampNum(Number(targetZoom) || 15.2, 14.5, 16.4);
+        const pWorld = latLonToWorld(pt.lat, pt.lon, z);
+        const shifted = worldToLatLon(pWorld.x, pWorld.y + 10, z);
+        targetLat = camLat = shifted.lat;
+        targetLon = camLon = shifted.lon;
+        targetZoom = camZoom = z;
+        return;
+      }
+    }
+    fitBounds(true);
+  }
+
+  function setViewMode(mode, opts = {}) {
+    if (mode === '3d') {
+      if (!map3DAvailable()) { showToast('이 브라우저에서는 3D 지형을 쓸 수 없어요'); update3DButton(); return; }
+      map3dEl.classList.add('show');
+      mapCanvas.classList.add('hidden2d');
+      if (!ensureMap3D()) {
+        map3dEl.classList.remove('show');
+        mapCanvas.classList.remove('hidden2d');
+        showToast('3D 지도를 초기화하지 못해 2D로 유지했어요');
+        return;
+      }
+      viewMode = '3d';
+      saveViewMode('3d');
+      update3DButton();
+      try { M3.map.resize(); } catch (_) {}
+      if (M3.ready) {
+        if (followCam && playing && progress < 0.995) {
+          start3DFollowFromNow();
+        } else {
+          M3.mode = 'overview';
+          M3.intro = null; M3.outro = null;
+          fit3DOverview(true);
+        }
+        refresh3DScene(true);
+      }
+      if (!opts.silent) showToast('3D 입체 지형 플라이오버');
+    } else {
+      viewMode = '2d';
+      saveViewMode('2d');
+      map3dEl.classList.remove('show');
+      mapCanvas.classList.remove('hidden2d');
+      update3DButton();
+      sync2DCamFromState();
+      drawMap();
+      drawChart();
+      if (!opts.silent) showToast('2D 지도');
+    }
+  }
+
+  // --- 3D route sources -------------------------------------------------
+  function routeLineGeoJSON(trk) {
+    if (!trk || !trk.pts || trk.pts.length < 2) return { type: 'FeatureCollection', features: [] };
+    return { type: 'Feature', geometry: { type: 'LineString', coordinates: trk.pts.map(p => [p.lon, p.lat]) }, properties: {} };
+  }
+
+  function playedRouteGeoJSON(pOverride) {
+    const fc = { type: 'FeatureCollection', features: [] };
+    if (!track || track.pts.length < 2) return fc;
+    const pts = track.pts;
+    const p = typeof pOverride === 'number' ? pOverride : progress;
+    const cur = getPointAtProgress(p);
+    const curIdx = cur ? cur.idx : 0;
+    const step = Math.max(1, Math.ceil(pts.length / 220));
+    for (let i = 0; i < curIdx; i += step) {
+      const j = Math.min(curIdx, i + step);
+      if (j <= i) break;
+      const coords = [];
+      for (let k = i; k <= j; k++) coords.push([pts[k].lon, pts[k].lat]);
+      const mid = pts[Math.min(pts.length - 1, Math.floor((i + j) / 2))];
+      fc.features.push({ type: 'Feature', properties: { color: paceColor(mid.pace, track.minPace, track.maxPace) }, geometry: { type: 'LineString', coordinates: coords } });
+    }
+    if (cur && curIdx < pts.length - 1) {
+      const tail = pts[curIdx];
+      fc.features.push({ type: 'Feature', properties: { color: paceColor(cur.pace, track.minPace, track.maxPace) }, geometry: { type: 'LineString', coordinates: [[tail.lon, tail.lat], [cur.lon, cur.lat]] } });
+    }
+    return fc;
+  }
+
+  // --- 3D HTML markers --------------------------------------------------
+  function addM3Marker(el, lngLat, opts) {
+    const mk = new window.maplibregl.Marker(Object.assign({ element: el, anchor: 'center' }, opts || {}));
+    mk.setLngLat(lngLat).addTo(M3.map);
+    return mk;
+  }
+  function removeM3Marker(mk) {
+    if (mk) { try { mk.remove(); } catch (_) {} }
+  }
+
+  function sync3DStops() {
+    for (const s of M3.markers.stops) removeM3Marker(s.mk);
+    M3.markers.stops = [];
+    if (!track || !track.pts.length) return;
+    const pts = track.pts;
+    const addStop = (lat, lon, label, kind, t) => {
+      const el = document.createElement('div');
+      el.className = 'm3d-stop m3d-stop-' + kind;
+      el.textContent = label;
+      const mk = addM3Marker(el, [lon, lat], { anchor: 'center' });
+      M3.markers.stops.push({ mk, el, kind, t: t || 0 });
+    };
+    addStop(pts[0].lat, pts[0].lon, 'S', 'start');
+    for (const m of track.kmMarkers) addStop(m.lat, m.lon, String(m.km), 'km', m.t);
+    const last = pts[pts.length - 1];
+    addStop(last.lat, last.lon, 'F', 'finish');
+    update3DStopsVisibility();
+  }
+
+  function update3DStopsVisibility() {
+    if (!M3.markers.stops.length) return;
+    const all = !followCam || progress >= 0.99;
+    const cur = track ? getPointAtProgress(progress) : null;
+    for (const s of M3.markers.stops) {
+      let show = true;
+      if (s.kind === 'km') show = all || (cur && s.t <= cur.t);
+      else if (s.kind === 'finish') show = all;
+      const d = show ? '' : 'none';
+      if (s.el.style.display !== d) s.el.style.display = d;
+    }
+  }
+
+  function sync3DPhotos() {
+    const live = new Set();
+    if (track && M3.map) {
+      for (const ph of photos) {
+        if (ph.progress === null) continue;
+        const pt = photoPoint(ph);
+        if (!pt) continue;
+        live.add(ph.id);
+        let m = M3.markers.photos.get(ph.id);
+        if (!m) {
+          const el = document.createElement('div');
+          el.className = 'm3d-pin';
+          el.setAttribute('role', 'button');
+          el.setAttribute('aria-label', `사진 ${ph.name || ''} 위치`);
+          el.innerHTML = '<span class="m3d-pin-ring"><span class="m3d-pin-img"></span></span>';
+          const img = el.querySelector('.m3d-pin-img');
+          if (ph.url) img.style.backgroundImage = `url("${ph.url}")`;
+          const photoId = ph.id;
+          el.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            const curPh = photos.find(x => x.id === photoId);
+            if (curPh) openPhotoCard(curPh, { source: 'pin' });
+          });
+          m = { el, mk: addM3Marker(el, [pt.lon, pt.lat], { anchor: 'center' }) };
+          M3.markers.photos.set(ph.id, m);
+        }
+        m.mk.setLngLat([pt.lon, pt.lat]);
+        m.el.classList.toggle('active', ph.id === activePhotoId);
+      }
+    }
+    for (const [id, m] of Array.from(M3.markers.photos.entries())) {
+      if (!live.has(id)) { removeM3Marker(m.mk); M3.markers.photos.delete(id); }
+    }
+  }
+
+  function sync3DMoments() {
+    const live = new Set();
+    if (track && M3.map) {
+      for (const mo of moments) {
+        if (mo.progress === null) continue;
+        const pt = getPointAtProgress(mo.progress);
+        if (!pt) continue;
+        live.add(mo.id);
+        let m = M3.markers.moments.get(mo.id);
+        if (!m) {
+          const el = document.createElement('div');
+          el.className = 'm3d-moment';
+          el.setAttribute('role', 'button');
+          el.setAttribute('aria-label', `모먼트 ${mo.note || mo.emoji}`);
+          el.textContent = mo.emoji;
+          const momId = mo.id;
+          el.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            const cur = moments.find(x => x.id === momId);
+            if (cur) showMomentPop(cur, { ms: 4000 });
+          });
+          m = { el, mk: addM3Marker(el, [pt.lon, pt.lat], { anchor: 'center' }) };
+          M3.markers.moments.set(mo.id, m);
+        }
+        m.mk.setLngLat([pt.lon, pt.lat]);
+        m.el.classList.toggle('active', mo.id === momentPopId);
+      }
+    }
+    for (const [id, m] of Array.from(M3.markers.moments.entries())) {
+      if (!live.has(id)) { removeM3Marker(m.mk); M3.markers.moments.delete(id); }
+    }
+  }
+
+  function sync3DHighlights() {
+    for (const h of M3.markers.highlights) removeM3Marker(h);
+    M3.markers.highlights = [];
+    if (!showHighlights || !track || !track.highlights || !M3.map) return;
+    const hl = track.highlights;
+    const addBadge = (h, text, color) => {
+      if (!h) return;
+      const el = document.createElement('div');
+      el.className = 'm3d-hl';
+      el.style.setProperty('--hl-color', color);
+      el.innerHTML = `<span class="m3d-hl-label"></span><span class="m3d-hl-dot"></span>`;
+      el.querySelector('.m3d-hl-label').textContent = text;
+      M3.markers.highlights.push(addM3Marker(el, [h.lon, h.lat], { anchor: 'bottom' }));
+    };
+    addBadge(hl.fast, '⚡ 최고 페이스', theme.accent);
+    addBadge(hl.high, '⛰ 최고 고도', theme.marker);
+  }
+
+  function sync3DPreview() {
+    if (!M3.map) return;
+    if (previewPlace && placingPhotoId !== null) {
+      const ph = photos.find(q => q.id === placingPhotoId);
+      if (!M3.markers.preview) {
+        const el = document.createElement('div');
+        el.className = 'm3d-preview';
+        el.innerHTML = '<span class="m3d-preview-img"></span>';
+        M3.markers.preview = { el, mk: addM3Marker(el, [previewPlace.lon, previewPlace.lat], { anchor: 'center' }) };
+      }
+      const pm = M3.markers.preview;
+      const img = pm.el.querySelector('.m3d-preview-img');
+      if (ph && ph.url) img.style.backgroundImage = `url("${ph.url}")`;
+      pm.mk.setLngLat([previewPlace.lon, previewPlace.lat]);
+      pm.el.style.display = '';
+    } else if (M3.markers.preview) {
+      removeM3Marker(M3.markers.preview.mk);
+      M3.markers.preview = null;
+    }
+  }
+
+  function ensureRunnerMarker() {
+    if (M3.markers.runner || !M3.map) return;
+    const el = document.createElement('div');
+    el.className = 'm3d-runner';
+    el.innerHTML = '<div class="m3d-runner-inner"><span class="m3d-runner-glow"></span><span class="m3d-runner-puck"><span class="m3d-runner-arrow"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5 L19.5 20 L12 15.6 L4.5 20 Z"/></svg></span></span></div>';
+    M3.markers.runner = addM3Marker(el, [M3.cam.lon, M3.cam.lat], { anchor: 'center', rotationAlignment: 'map' });
+  }
+
+  function update3DRunner() {
+    if (!track || !M3.map) return;
+    const cur = getPointAtProgress(progress);
+    if (!cur) return;
+    ensureRunnerMarker();
+    const mk = M3.markers.runner;
+    if (!mk) return;
+    const show = progress < 0.999;
+    const el = mk.getElement();
+    if (el) el.style.display = show ? '' : 'none';
+    if (show) {
+      mk.setLngLat([cur.lon, cur.lat]);
+      mk.setRotation((cur.bearing || 0) * 180 / Math.PI);
+    }
+  }
+
+  function refresh3DScene(force) {
+    if (viewMode !== '3d' || !M3.map || !M3.ready) return;
+    try {
+      const ghost = M3.map.getSource('route-ghost');
+      if (ghost) {
+        if (!track) ghost.setData({ type: 'FeatureCollection', features: [] });
+        else if (force || M3.ghostRef !== track) { M3.ghostRef = track; ghost.setData(routeLineGeoJSON(track)); }
+      }
+      const played = M3.map.getSource('route-played');
+      if (played) played.setData(playedRouteGeoJSON());
+      M3.lastProgressSent = progress;
+      M3.lastRouteTs = performance.now();
+      if (M3.themeId !== theme.id) {
+        M3.themeId = theme.id;
+        try { M3.map.setPaintProperty('bg', 'background-color', theme.bg || '#0b0f14'); } catch (_) {}
+      }
+      sync3DStops();
+      sync3DPhotos();
+      sync3DMoments();
+      sync3DHighlights();
+      sync3DPreview();
+      update3DRunner();
+      update3DStopsVisibility();
+    } catch (_) {}
+  }
+
+  // --- 3D drone camera --------------------------------------------------
+  function computeFollow3D(p, zoom, pitch, aheadM) {
+    if (!track) return null;
+    const cur = getPointAtProgress(p);
+    if (!cur) return null;
+    const rad = cur.bearing || 0;
+    const ahead = typeof aheadM === 'number' ? aheadM : 14;
+    const dLat = (ahead * Math.cos(rad)) / 111320;
+    const dLon = (ahead * Math.sin(rad)) / (111320 * Math.cos(cur.lat * Math.PI / 180));
+    return {
+      lat: cur.lat + dLat,
+      lon: cur.lon + dLon,
+      zoom: zoom,
+      pitch: typeof pitch === 'number' ? pitch : 60,
+      bearing: rad * 180 / Math.PI
+    };
+  }
+
+  function overviewCamera3D(bearing) {
+    if (!track || !M3.map) return null;
+    const b = track.bounds;
+    const padTop = Math.min(250, viewH * 0.28) + 8;
+    const padBot = Math.min(235, viewH * 0.26) + 8;
+    const padX = 56;
+    const brg = typeof bearing === 'number' ? bearing : -18;
+    const pitch = 54;
+    let cam = null;
+    try {
+      cam = M3.map.cameraForBounds([[b.minLon, b.minLat], [b.maxLon, b.maxLat]], {
+        padding: { top: padTop, bottom: padBot, left: padX, right: padX },
+        bearing: brg,
+        maxZoom: 16.4
+      });
+    } catch (_) {}
+    let lat, lon, zoom;
+    if (cam && cam.center && Number.isFinite(cam.zoom)) {
+      lat = cam.center.lat; lon = cam.center.lng; zoom = cam.zoom;
+    } else {
+      lat = (b.minLat + b.maxLat) / 2; lon = (b.minLon + b.maxLon) / 2; zoom = 13.5;
+    }
+    // cameraForBounds plans for a flat (pitch 0) view; pull back a little so the tilted route fits
+    zoom = Math.min(16.2, zoom - 0.55 + Math.log2(Math.cos(pitch * Math.PI / 180) + 0.42));
+    zoom = clampNum(zoom, 9, 16.4);
+    return { lat, lon, zoom, pitch, bearing: brg };
+  }
+
+  function apply3DCam() {
+    const map = M3.map;
+    if (!map) return;
+    M3.progCam = true;
+    try {
+      map.jumpTo({
+        center: [M3.cam.lon, M3.cam.lat],
+        zoom: clampNum(M3.cam.zoom, 8, 19),
+        pitch: clampNum(M3.cam.pitch, 0, 78),
+        bearing: M3.cam.bearing
+      });
+    } catch (_) {}
+    M3.progCam = false;
+  }
+
+  function ease3DTo(cam, dur) {
+    if (!M3.map || !cam) return;
+    M3.camTween = true;
+    if (M3.camTweenTimer) clearTimeout(M3.camTweenTimer);
+    Object.assign(M3.cam, { lat: cam.lat, lon: cam.lon, zoom: cam.zoom, pitch: cam.pitch, bearing: cam.bearing, init: true });
+    try {
+      M3.map.easeTo({ center: [cam.lon, cam.lat], zoom: cam.zoom, pitch: cam.pitch, bearing: cam.bearing, duration: dur || 650 });
+    } catch (_) {
+      M3.camTween = false;
+      apply3DCam();
+    }
+    M3.camTweenTimer = setTimeout(() => { M3.camTween = false; M3.camTweenTimer = null; }, (dur || 650) + 80);
+  }
+
+  function fit3DOverview(instant = false) {
+    if (!M3.map || !M3.ready || !track) return;
+    const ov = overviewCamera3D(-18);
+    if (!ov) return;
+    M3.mode = 'overview';
+    M3.intro = null; M3.outro = null;
+    if (instant) {
+      Object.assign(M3.cam, ov, { init: true });
+      apply3DCam();
+    } else {
+      ease3DTo(ov, 650);
+    }
+  }
+
+  function start3DFollowFromNow() {
+    if (!M3.map || !M3.ready) return;
+    M3.mode = 'follow';
+    M3.intro = null; M3.outro = null;
+    if (!M3.cam.init) {
+      const c = M3.map.getCenter();
+      M3.cam.lat = c.lat; M3.cam.lon = c.lng;
+      M3.cam.zoom = M3.map.getZoom(); M3.cam.pitch = M3.map.getPitch(); M3.cam.bearing = M3.map.getBearing();
+      M3.cam.init = true;
+    }
+    M3.followZoom = clampNum(M3.followZoom || 15, 12.5, 17.5);
+  }
+
+  function start3DIntro() {
+    if (!M3.map || !M3.ready || !track) return;
+    const ov = overviewCamera3D(-24);
+    const B = computeFollow3D(progress, 15.0, 60, 14);
+    if (!ov || !B) return;
+    M3.followZoom = 15.0;
+    M3.mode = 'intro';
+    M3.outro = null;
+    const A = { lat: ov.lat, lon: ov.lon, zoom: ov.zoom, pitch: 52, bearing: -24 };
+    const dB = normAngle180(B.bearing - A.bearing);
+    M3.intro = { t0: performance.now(), dur: 3.2, from: A, toBearing: A.bearing + dB, toPitch: B.pitch, toZoom: B.zoom };
+    Object.assign(M3.cam, A, { init: true });
+    apply3DCam();
+  }
+
+  function start3DOutro() {
+    if (!M3.map || !M3.ready || !track) return;
+    const brg = normAngle180(M3.cam.bearing);
+    const ov = overviewCamera3D(brg);
+    if (!ov) return;
+    M3.intro = null;
+    M3.mode = 'outro';
+    M3.outro = {
+      t0: performance.now(), blend: 2.6,
+      from: { lat: M3.cam.lat, lon: M3.cam.lon, zoom: M3.cam.zoom, pitch: M3.cam.pitch, bearing: M3.cam.bearing },
+      to: { lat: ov.lat, lon: ov.lon, zoom: ov.zoom, pitch: ov.pitch, bearing: ov.bearing + normAngle180(M3.cam.bearing - ov.bearing) * 0 },
+      bearing0: ov.bearing
+    };
+    // make the blend end exactly at ov.bearing (shortest way from current bearing)
+    M3.outro.to.bearing = M3.cam.bearing + normAngle180(ov.bearing - M3.cam.bearing);
+    M3.outro.bearing0 = M3.outro.to.bearing;
+  }
+
+  function on3DStartPlaying() {
+    if (viewMode !== '3d' || !M3.ready) return;
+    if (progress < 0.02) start3DIntro();
+    else start3DFollowFromNow();
+  }
+
+  function on3DScrub() {
+    if (viewMode !== '3d' || !M3.ready) return;
+    if (!followCam) return;
+    if (M3.mode === 'overview') start3DFollowFromNow();
+    else if (M3.mode === 'outro') { M3.outro = null; M3.mode = 'follow'; }
+  }
+
+  function zoom3D(delta) {
+    if (!M3.map || !M3.ready) return;
+    if (M3.mode === 'follow' || M3.mode === 'intro') {
+      if (M3.mode === 'intro') { M3.intro = null; M3.mode = 'follow'; }
+      M3.followZoom = clampNum((M3.followZoom || 15) + delta, 11.5, 18);
+    } else {
+      if (M3.mode === 'outro') { M3.outro = null; M3.mode = 'overview'; }
+      const c = M3.map.getCenter();
+      const cur = M3.map.getZoom();
+      const nz = clampNum(cur + delta, 8.5, 18.8);
+      ease3DTo({ lat: c.lat, lon: c.lng, zoom: nz, pitch: M3.map.getPitch(), bearing: M3.map.getBearing() }, 220);
+    }
+  }
+
+  function updateScaleBar3D() {
+    const map = M3.map;
+    if (!map) return;
+    const c = map.getCenter();
+    const z = map.getZoom();
+    const metersPerPx = (156543.03392 * Math.cos(c.lat * Math.PI / 180)) / Math.pow(2, z);
+    const options = [50, 100, 200, 500, 1000, 2000, 5000];
+    let chosen = 200;
+    for (const m of options) {
+      const px = m / metersPerPx;
+      if (px >= 42 && px <= 115) { chosen = m; break; }
+    }
+    const w = Math.max(36, Math.min(120, Math.round(chosen / metersPerPx)));
+    scaleBar.style.width = `${w}px`;
+    scaleText.textContent = chosen >= 1000 ? `${chosen / 1000} km` : `${chosen} m`;
+  }
+
+  function update3DFrame(now, dt) {
+    const map = M3.map;
+    if (!map || !M3.ready) {
+      if (map) updateScaleBar3D();
+      return;
+    }
+    update3DRunner();
+    update3DStopsVisibility();
+    if (progress !== M3.lastProgressSent && (now - (M3.lastRouteTs || 0)) > 90) {
+      try {
+        const played = map.getSource('route-played');
+        if (played) played.setData(playedRouteGeoJSON());
+      } catch (_) {}
+      M3.lastProgressSent = progress;
+      M3.lastRouteTs = now;
+    }
+    if (M3.mode === 'follow' && track && progress >= 0.999 && !finishDismissed) start3DOutro();
+
+    let desired = null;
+    let bearingIsAbsolute = false;
+    if (M3.mode === 'intro' && M3.intro && track) {
+      const el = (now - M3.intro.t0) / 1000;
+      const u = clampNum(el / M3.intro.dur, 0, 1);
+      const e = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
+      const A = M3.intro.from;
+      const B = computeFollow3D(progress, M3.intro.toZoom, M3.intro.toPitch, 14);
+      if (!B) { M3.mode = 'follow'; M3.intro = null; }
+      else {
+        M3.intro.toBearing = M3.intro.from.bearing + normAngle180(B.bearing - M3.intro.from.bearing);
+        desired = {
+          lat: A.lat + (B.lat - A.lat) * e,
+          lon: A.lon + (B.lon - A.lon) * e,
+          zoom: A.zoom + (M3.intro.toZoom - A.zoom) * e,
+          pitch: A.pitch + (M3.intro.toPitch - A.pitch) * e,
+          bearing: M3.intro.toBearing
+        };
+        if (u >= 1) { M3.mode = 'follow'; M3.intro = null; }
+      }
+    } else if (M3.mode === 'follow' && track) {
+      desired = computeFollow3D(progress, M3.followZoom, 60, 14);
+    } else if (M3.mode === 'outro' && M3.outro && track) {
+      const el = (now - M3.outro.t0) / 1000;
+      const u = clampNum(el / M3.outro.blend, 0, 1);
+      const e = 1 - Math.pow(1 - u, 3);
+      const A = M3.outro.from;
+      const B = M3.outro.to;
+      const orbit = Math.max(0, el - M3.outro.blend) * 3.5;
+      desired = {
+        lat: A.lat + (B.lat - A.lat) * e,
+        lon: A.lon + (B.lon - A.lon) * e,
+        zoom: A.zoom + (B.zoom - A.zoom) * e,
+        pitch: A.pitch + (B.pitch - A.pitch) * e,
+        bearing: M3.outro.to.bearing + orbit
+      };
+    }
+
+    if (desired) {
+      const k = 1 - Math.pow(0.001, dt);
+      const c = M3.cam;
+      if (!c.init) { Object.assign(c, desired, { init: true }); }
+      c.lat += (desired.lat - c.lat) * k * 0.65;
+      c.lon += (desired.lon - c.lon) * k * 0.65;
+      c.zoom += (desired.zoom - c.zoom) * k * 0.7;
+      c.pitch += (desired.pitch - c.pitch) * k * 0.55;
+      const dB = normAngle180(desired.bearing - c.bearing);
+      c.bearing += dB * k * 0.42;
+      apply3DCam();
+    }
+    updateScaleBar3D();
+  }
+
+  // --- Terrain exaggeration UI -----------------------------------------
+  function updateTerrainExagUi() {
+    if (!terrainExagRow) return;
+    terrainExagRow.querySelectorAll('.opt-chip').forEach(b => b.classList.toggle('active', Number(b.dataset.exag) === terrainExag));
+  }
+  function buildTerrainExagRow() {
+    if (!terrainExagRow) return;
+    terrainExagRow.textContent = '';
+    const labels = { 1: '1.0x 자연', 1.5: '1.5x 표준', 2.2: '2.2x 극적' };
+    for (const ex of TERRAIN_EXAG_OPTIONS) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'opt-chip';
+      b.dataset.exag = String(ex);
+      b.textContent = labels[ex] || `${ex}x`;
+      b.addEventListener('click', () => applyTerrainExag(ex));
+      terrainExagRow.appendChild(b);
+    }
+    updateTerrainExagUi();
+  }
+  function applyTerrainExag(v) {
+    terrainExag = v;
+    try { localStorage.setItem('gpx_terrain_exag', String(v)); } catch (_) {}
+    updateTerrainExagUi();
+    if (viewMode === '3d' && M3.map && M3.ready) {
+      try { M3.map.setTerrain({ source: 'terrain', exaggeration: v }); } catch (_) {}
+      showToast(`3D 지형 입체감 · ${v}x`);
+    } else {
+      showToast(`3D 지형 입체감 · ${v}x (3D 모드에서 적용)`);
+    }
+  }
+
+  // --- 3D HD WebM export (secondary MapLibre map composited with the HUD) ---
+  function destroyExport3DMap() {
+    if (exp3DMap) {
+      try { exp3DMap.remove(); } catch (_) {}
+      exp3DMap = null;
+    }
+  }
+
+  function createExport3DMap(W, H) {
+    if (!window.maplibregl || !map3dExportEl) return null;
+    map3dExportEl.style.width = `${W}px`;
+    map3dExportEl.style.height = `${H}px`;
+    try {
+      return new window.maplibregl.Map({
+        container: map3dExportEl,
+        style: build3DStyle(),
+        center: [M3.cam.lon, M3.cam.lat],
+        zoom: 14.2, pitch: 58, bearing: 0,
+        maxPitch: 78, minZoom: 8, maxZoom: 19,
+        attributionControl: false, interactive: false,
+        antialias: true,
+        canvasContextAttributes: { antialias: true, preserveDrawingBuffer: true },
+        fadeDuration: 0
+      });
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function jumpExport3DCam(p) {
+    const map = exp3DMap;
+    if (!map || !track) return;
+    const cam = computeFollow3D(p, 14.35, 56, 12);
+    if (!cam) return;
+    try { map.jumpTo({ center: [cam.lon, cam.lat], zoom: cam.zoom, pitch: cam.pitch, bearing: cam.bearing }); } catch (_) {}
+  }
+
+  function renderExportFrame3D(ctx, W, H, p) {
+    const map = exp3DMap;
+    if (!map || !track) { const err = new Error('no 3d export map'); err.taint = true; throw err; }
+    const k = H / 720;
+    jumpExport3DCam(p);
+    try {
+      const played = map.getSource('route-played');
+      if (played) played.setData(playedRouteGeoJSON(p));
+    } catch (_) {}
+    map.redraw();
+    ctx.fillStyle = theme.bg || '#0b0f14';
+    ctx.fillRect(0, 0, W, H);
+    ctx.drawImage(map.getCanvas(), 0, 0, W, H);
+    // scrims so the HUD stays readable over bright terrain
+    const gradTop = ctx.createLinearGradient(0, 0, 0, 200 * k);
+    gradTop.addColorStop(0, 'rgba(7, 10, 14, 0.78)');
+    gradTop.addColorStop(1, 'rgba(7, 10, 14, 0)');
+    ctx.fillStyle = gradTop;
+    ctx.fillRect(0, 0, W, 200 * k);
+    const gradBot = ctx.createLinearGradient(0, H, 0, H - 190 * k);
+    gradBot.addColorStop(0, 'rgba(7, 10, 14, 0.88)');
+    gradBot.addColorStop(1, 'rgba(7, 10, 14, 0)');
+    ctx.fillStyle = gradBot;
+    ctx.fillRect(0, H - 190 * k, W, 190 * k);
+    const P = (lat, lon) => {
+      const q = map.project([lon, lat]);
+      return { x: q.x, y: q.y };
+    };
+    drawExportOverlays(ctx, W, H, p, P);
+  }
+
+  function startExport2D(st, canvas, ctx) {
+    st.kind3D = false;
+    exportInfo.textContent = '지도 타일 준비 중…';
+    preloadTilesForView(st.view, st.res.w, st.res.h).then(() => {
+      if (exportState !== st || st.cancelled) return;
+      beginRecording(st, canvas, ctx);
+    }).catch(() => {
+      if (exportState === st) beginRecording(st, canvas, ctx);
+    });
+  }
+
+  function exp3DFallbackTo2D(st, canvas, ctx) {
+    destroyExport3DMap();
+    if (exportState !== st || st.cancelled) return;
+    if (!st.tried3D) {
+      st.tried3D = true;
+      showToast('3D 캡처가 지원되지 않아 2D 합성으로 저장할게요');
+    }
+    startExport2D(st, canvas, ctx);
+  }
+
+  function startExport3D(st, canvas, ctx) {
+    const W = st.res.w, H = st.res.h;
+    destroyExport3DMap();
+    exp3DMap = createExport3DMap(W, H);
+    if (!exp3DMap) { exp3DFallbackTo2D(st, canvas, ctx); return; }
+    let settled = false;
+    const gate = setTimeout(() => {
+      if (!settled && exportState === st && !st.cancelled) { settled = true; exp3DFallbackTo2D(st, canvas, ctx); }
+    }, 7000);
+    const onReady = () => {
+      if (settled || exportState !== st || st.cancelled) return;
+      settled = true;
+      clearTimeout(gate);
+      try {
+        exp3DMap.setTerrain({ source: 'terrain', exaggeration: terrainExag });
+        try { exp3DMap.setSky(map3DSky()); } catch (_) {}
+        const ghost = exp3DMap.getSource('route-ghost');
+        if (ghost) ghost.setData(routeLineGeoJSON(track));
+        const played = exp3DMap.getSource('route-played');
+        if (played) played.setData(playedRouteGeoJSON(0.001));
+        jumpExport3DCam(0.001);
+        exp3DMap.redraw();
+        ctx.fillStyle = theme.bg || '#0b0f14';
+        ctx.fillRect(0, 0, W, H);
+        let ok = false;
+        try {
+          ctx.drawImage(exp3DMap.getCanvas(), 0, 0, W, H);
+          const d = ctx.getImageData(Math.floor(W * 0.5), Math.floor(H * 0.55), 16, 16).data;
+          let sum = 0;
+          for (let i = 0; i < d.length; i += 4) sum += d[i] + d[i + 1] + d[i + 2];
+          ok = sum > 24;
+        } catch (_) { ok = false; }
+        if (!ok) { exp3DFallbackTo2D(st, canvas, ctx); return; }
+        st.kind3D = true;
+        beginRecording(st, canvas, ctx);
+      } catch (_) {
+        exp3DFallbackTo2D(st, canvas, ctx);
+      }
+    };
+    try {
+      if (exp3DMap.isStyleLoaded && exp3DMap.isStyleLoaded()) setTimeout(onReady, 400);
+      else exp3DMap.once('style.load', () => setTimeout(onReady, 450));
+    } catch (_) { exp3DFallbackTo2D(st, canvas, ctx); }
+  }
+
+  function fallback3DExportDuringRecording(st) {
+    st.cancelled = true;
+    st.error = '3d-fallback';
+    if (st.raf) { try { cancelAnimationFrame(st.raf); } catch (_) {} st.raf = null; }
+    if (st.audioDest && audioGraph) { try { audioGraph.gain.disconnect(st.audioDest); } catch (_) {} st.audioDest = null; }
+    if (st.audioOk) { try { bgmAudio.pause(); bgmAudio.currentTime = 0; } catch (_) {} }
+    bgmAudio.loop = bgm.loop;
+    if (st.recorder && st.recorder.state !== 'inactive') { try { st.recorder.onstop = null; st.recorder.stop(); } catch (_) {} }
+    if (st.stream) { try { st.stream.getTracks().forEach(t => t.stop()); } catch (_) {} }
+    exportState = null;
+    destroyExport3DMap();
+    showToast('3D 영상 캡처가 막혀 2D 합성으로 자동 전환했어요');
+    setTimeout(() => {
+      if (!exportState && exportOverlay.classList.contains('show')) startExport(true);
+    }, 80);
+  }
+
   // --- Map renderer ---
   function drawMap() {
+    if (viewMode === '3d') {
+      if (M3.ready) refresh3DScene(false);
+      return;
+    }
     mctx.clearRect(0, 0, viewW, viewH);
     mctx.fillStyle = theme.bg || '#0d141b';
     mctx.fillRect(0, 0, viewW, viewH);
@@ -4899,6 +5975,7 @@ html, body {
         markMomentsPassed(0);
         markHighlightsPassed(0);
       }
+      on3DStartPlaying();
     }
     syncBgm();
   }
@@ -4921,16 +5998,23 @@ html, body {
   function toggleFollow() {
     followCam = !followCam;
     updateCamUi();
-    if (!followCam) fitBounds(false);
+    if (viewMode === '3d') {
+      if (!followCam) fit3DOverview(false);
+      else start3DFollowFromNow();
+    } else if (!followCam) fitBounds(false);
     else updateHud(progress);
   }
   btnCam.addEventListener('click', toggleFollow);
   btnFollow.addEventListener('click', toggleFollow);
 
+  btn3D.addEventListener('click', () => setViewMode(viewMode === '3d' ? '2d' : '3d'));
+
   btnZoomIn.addEventListener('click', () => {
+    if (viewMode === '3d') { zoom3D(0.65); return; }
     targetZoom = Math.min(18, targetZoom + 0.65);
   });
   btnZoomOut.addEventListener('click', () => {
+    if (viewMode === '3d') { zoom3D(-0.65); return; }
     targetZoom = Math.max(10.5, targetZoom - 0.65);
   });
 
@@ -4954,6 +6038,7 @@ html, body {
     finishCard.classList.remove('show');
     followCam = false;
     updateCamUi();
+    if (viewMode === '3d') { M3.mode = 'overview'; M3.outro = null; M3.intro = null; }
     fitBounds(false);
   });
 
@@ -4963,6 +6048,7 @@ html, body {
     markMomentsPassed(progress);
     markHighlightsPassed(progress);
     updateHud(progress);
+    on3DScrub();
     drawChart();
   });
 
@@ -4977,6 +6063,7 @@ html, body {
     markMomentsPassed(progress);
     markHighlightsPassed(progress);
     updateHud(progress);
+    on3DScrub();
     drawChart();
   }
   chartBox.addEventListener('pointerdown', (e) => {
@@ -5124,6 +6211,10 @@ html, body {
     chartCanvas.height = Math.round(chartH * dpr);
     cctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
+    if (viewMode === '3d' && M3.map) {
+      try { M3.map.resize(); } catch (_) {}
+      if (M3.ready && M3.mode === 'overview' && track) fit3DOverview(true);
+    }
     if (track && !followCam) fitBounds(true);
     drawChart();
   }
@@ -5157,7 +6248,11 @@ html, body {
     }
     camZoom += (targetZoom - camZoom) * ease * 0.7;
 
-    drawMap();
+    if (viewMode === '3d') {
+      update3DFrame(now, dt);
+    } else {
+      drawMap();
+    }
     tileLoadsPending = false;
     requestAnimationFrame(tick);
   }
@@ -5168,6 +6263,8 @@ html, body {
   buildPhotoMsRow();
   buildEmojiRow();
   buildExpRows();
+  buildTerrainExagRow();
+  update3DButton();
   photoPop.style.setProperty('--pop-ms', `${popupMs}ms`);
   applyTheme(savedThemeId, false);
   hlToggle.setAttribute('aria-pressed', showHighlights ? 'true' : 'false');
@@ -5185,6 +6282,9 @@ html, body {
   updateHud(progress);
   fitBounds(true);
   drawChart();
+  if (savedViewMode === '3d' && map3DAvailable()) {
+    setViewMode('3d', { silent: true, boot: true });
+  }
   requestAnimationFrame(tick);
 
   // Read-only hooks for verification / debugging (never changes state)
@@ -5220,6 +6320,28 @@ html, body {
     },
     themes: () => THEMES.map(t => ({ id: t.id, name: t.name, accent: t.accent })),
     exportList: () => lastExportInfo,
+    map3d: () => {
+      const map = M3.map;
+      if (!map) return { viewMode, available: map3DAvailable(), ready: false };
+      const c = map.getCenter();
+      let terrain = null;
+      try { terrain = map.getTerrain ? map.getTerrain() : null; } catch (_) {}
+      return {
+        viewMode, available: map3DAvailable(), ready: M3.ready, idleSeen: M3.idleSeen, mode: M3.mode,
+        lat: c.lat, lon: c.lng, zoom: map.getZoom(), pitch: map.getPitch(), bearing: map.getBearing(),
+        terrainExag: terrain ? terrain.exaggeration : null,
+        markers: {
+          stops: M3.markers.stops.length,
+          photos: M3.markers.photos.size,
+          moments: M3.markers.moments.size,
+          highlights: M3.markers.highlights.length,
+          preview: !!M3.markers.preview,
+          runner: !!M3.markers.runner
+        },
+        intro: !!M3.intro, outro: !!M3.outro, export3D: !!exp3DMap,
+        dom: { map3dShown: map3dEl.classList.contains('show'), canvasHidden: mapCanvas.classList.contains('hidden2d') }
+      };
+    },
     state: () => ({
       progress, playing, autoPopup, photoPopOpen, placingPhotoId,
       totalTime: track ? track.totalTime : 0, totalDist: track ? track.totalDist : 0,
@@ -5229,7 +6351,8 @@ html, body {
       moments: moments.length, bgm: bgm.name, bgmPlaying: bgm.url ? !bgmAudio.paused : false,
       plusOpen, exportSupported: exportSupported(), exporting: !!exportState,
       hlBannerShown: hlBanner.classList.contains('show'),
-      momentPopShown: momentPop.classList.contains('show')
+      momentPopShown: momentPop.classList.contains('show'),
+      viewMode, terrainExag
     })
   });
 })();

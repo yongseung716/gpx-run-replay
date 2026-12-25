@@ -19,6 +19,7 @@ GPX 러닝 기록을 Esri World Imagery 위성지도 위에서 생생하게 다�
 
 ### Relive Plus 대응 기능 (지도 오른쪽 ✨ 버튼 → 하단 시트)
 
+- **🏔️ 3D 입체 지형 플라이오버** — 지도 오른쪽 **`3D` 버튼**으로 2D 위성지도 ↔ 3D 입체 지형을 즉시 전환(`localStorage('gpx_view_mode')` 저장). MapLibre GL JS(오픈소스·무료) + **AWS Open Data Terrarium 고도 타일(DEM)**로 산·언덕·해안 절벽이 실제로 솟아오르고, 하늘·지평선 안개(`sky`)로 드론 시점 느낌을 냅니다. API 키·요금 없음. 재생을 시작하면 전체 코스를 높이에서 조감하다 출발점으로 궤도 회전하며 줌인하고, 재생 중에는 주자 뒤쪽 위에서 진행 방향을 부드럽게 따라가는 추적 드론 카메라(`pitch 60°`), 전체 보기에서는 손가락/마우스로 자유롭게 회전·기울기·줌, 완주 시에는 뒤로 빠지며 궤도 회전해 마무리합니다. 경로·주자 화살표·S/km/F 마커·사진/모먼트/하이라이트 핀·구간 자르기·테마 12종이 3D에서도 그대로 연동되며, ✨ 시트의 **3D 지형 입체감**(1.0x / 1.5x / 2.2x)으로 지형 과장 배율을 고릅니다. WebGL 미지원·타일 오류 시 자동으로 2D로 전환되고, 영상 저장은 3D 지형+경로+HUD+사진 카드를 캡처(실패 시 2D 합성으로 자동 fallback)합니다.
 - **🎨 컬러 테마 12종** — 민트, 선셋 코랄, 골드, 로열 퍼플, 오션 블루, 포레스트, 네온 핑크, 아틱 아이스, 볼케이노, 앰버, 라임, 모노 화이트. 경로 그라디언트·주자 마커·차트·UI 강조색이 즉시 바뀌고 선택은 `localStorage`에 저장됩니다.
 - **⏱️ 사진 노출 시간** — 자동 팝업 카드 유지 시간을 1.5초 / 2.5초 / 4초 / 6초에서 선택(진행 바·확대 애니메이션도 같은 시간에 맞춰 동작, `localStorage` 저장). 사진 개수 제한 없음.
 - **📍 나만의 모먼트** — 현재 재생 위치에 이모지 + 짧은 메모(최대 40자) 핀 추가. 지도 배지 핀·하단 차트 마커로 표시되고, 재생 중 지나가면 2초 카드로 알려주며(자동 팝업 토글 따름) 핀을 탭해도 열립니다. 목록에서 개별 삭제.
@@ -32,7 +33,7 @@ GPX 러닝 기록을 Esri World Imagery 위성지도 위에서 생생하게 다�
 
 이 앱은 서버 백엔드가 없는 정적 페이지입니다. **선택한 GPX 파일·사진·음악 파일과 영상 내보내기는 전부 브라우저 안에서만 읽고 처리되며(사진 EXIF 분석, 오디오 디코딩, 캔버스 합성·WebM 녹화 포함), 어디에도 업로드되거나 저장되지 않습니다.** 새로고침하면 기록·사진·음악은 사라지고, 예시 코스만 남습니다. (배속·테마·사진 노출 시간·하이라이트 표시 설정만 브라우저 `localStorage`에 남습니다.)
 
-지도 타일은 Esri의 공개 위성영상 타일(`server.arcgisonline.com`)을 브라우저가 직접 불러옵니다. 즉 요청에는 지도 타일 좌표만 가고 GPX 내용은 전달되지 않습니다. 지도 데이터 출처: Esri, Maxar, Earthstar Geographics, and the GIS User Community. 영상 저장은 외부 CDN·라이브러리 없이 브라우저 기본 기능(`canvas.captureStream` + `MediaRecorder`)만 사용합니다.
+지도 타일은 Esri의 공개 위성영상 타일(`server.arcgisonline.com`)을 브라우저가 직접 불러옵니다. 3D 모드에서는 MapLibre GL JS(`cdn.jsdelivr.net`, BSD-3 오픈소스)와 AWS Open Data Terrarium 고도 타일(`s3.amazonaws.com/elevation-tiles-prod`, public domain)을 함께 불러옵니다. 요청에는 지도 타일·고도 타일 좌표만 가고 GPX 내용은 전달되지 않습니다. 지도 데이터 출처: Esri, Maxar, Earthstar Geographics, and the GIS User Community. 고도 데이터: Mapzen / Amazon Web Services Terrain Tiles (AWS Open Data). 영상 저장은 브라우저 기본 기능(`canvas.captureStream` + `MediaRecorder`)만 사용합니다.
 
 ## 파일 구성
 
