@@ -4819,9 +4819,10 @@ html, body {
         minZoom: 8,
         maxZoom: 19,
         attributionControl: false,
-        antialias: true,
-        canvasContextAttributes: { antialias: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' },
-        fadeDuration: 120,
+        antialias: false,
+        canvasContextAttributes: { antialias: false, preserveDrawingBuffer: false, powerPreference: 'high-performance' },
+        fadeDuration: 0,
+        refreshExpiredTiles: false,
         dragRotate: true,
         pitchWithRotate: true
       });
@@ -4830,6 +4831,11 @@ html, body {
       M3.idleSeen = false;
       M3.errCount = 0;
       M3.camTween = false;
+      M3.lite = false;
+      M3.slowCount = 0;
+      M3.lastCamApply = 0;
+      M3.lastFrameNow = 0;
+      M3.runnerProgress = -1;
       map.on('style.load', on3DStyleLoad);
       map.on('idle', () => { M3.idleSeen = true; clear3DWatchdog(); });
       map.on('error', on3DError);
@@ -5369,9 +5375,16 @@ html, body {
       if (map) updateScaleBar3D();
       return;
     }
-    update3DRunner();
+    // measure the real frame gap (tick's dt is capped) to spot software/low-end WebGL
+    const realGap = M3.lastFrameNow ? (now - M3.lastFrameNow) / 1000 : 0.016;
+    M3.lastFrameNow = now;
+    if (!M3.runnerInit || playing || progress !== M3.runnerProgress) {
+      update3DRunner();
+      M3.runnerProgress = progress;
+      M3.runnerInit = true;
+    }
     update3DStopsVisibility();
-    if (progress !== M3.lastProgressSent && (now - (M3.lastRouteTs || 0)) > 90) {
+    if (progress !== M3.lastProgressSent && (now - (M3.lastRouteTs || 0)) > (M3.lite ? 450 : 90)) {
       try {
         const played = map.getSource('route-played');
         if (played) played.setData(playedRouteGeoJSON());
@@ -5422,6 +5435,7 @@ html, body {
     if (desired) {
       const k = 1 - Math.pow(0.001, dt);
       const c = M3.cam;
+      const wasInit = !!c.init;
       if (!c.init) { Object.assign(c, desired, { init: true }); }
       c.lat += (desired.lat - c.lat) * k * 0.65;
       c.lon += (desired.lon - c.lon) * k * 0.65;
@@ -5429,7 +5443,26 @@ html, body {
       c.pitch += (desired.pitch - c.pitch) * k * 0.55;
       const dB = normAngle180(desired.bearing - c.bearing);
       c.bearing += dB * k * 0.42;
-      apply3DCam();
+      const near = Math.abs(desired.lat - c.lat) < 2e-7 && Math.abs(desired.lon - c.lon) < 2e-7 &&
+        Math.abs(desired.zoom - c.zoom) < 0.003 && Math.abs(desired.pitch - c.pitch) < 0.03 &&
+        Math.abs(normAngle180(desired.bearing - c.bearing)) < 0.06;
+      if (near) {
+        M3.slowCount = Math.max(0, M3.slowCount - 1);
+        if (!wasInit) apply3DCam();
+      } else {
+        // software / low-end renderers: if camera frames take long, apply the camera less often
+        if (realGap > 0.35) M3.slowCount++; else M3.slowCount = Math.max(0, M3.slowCount - 1);
+        if (!M3.lite && M3.slowCount >= 4) {
+          M3.lite = true;
+          showToast('저사양 기기: 3D 카메라를 절약 모드로 움직여요');
+        }
+        const minGap = M3.lite ? 420 : 0;
+        if (now - (M3.lastCamApply || 0) >= minGap) {
+          M3.lastCamApply = now;
+          apply3DCam();
+        }
+      }
+      M3.cam.init = true;
     }
     updateScaleBar3D();
   }
@@ -6338,7 +6371,7 @@ html, body {
           preview: !!M3.markers.preview,
           runner: !!M3.markers.runner
         },
-        intro: !!M3.intro, outro: !!M3.outro, export3D: !!exp3DMap,
+        intro: !!M3.intro, outro: !!M3.outro, export3D: !!exp3DMap, lite: !!M3.lite,
         dom: { map3dShown: map3dEl.classList.contains('show'), canvasHidden: mapCanvas.classList.contains('hidden2d') }
       };
     },
