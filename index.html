@@ -1800,6 +1800,7 @@ html, body {
     cam: { lat: 35.311, lon: 128.976, zoom: 14.5, pitch: 58, bearing: -18, init: false },
     followZoom: 15.0,
     ghostRef: null, themeId: null, lastProgressSent: -1, lastRouteTs: 0,
+    needElevFix: false, wasNear: false,
     markers: { runner: null, stops: [], photos: new Map(), moments: new Map(), highlights: [], preview: null }
   };
   let exp3DMap = null;
@@ -4785,6 +4786,7 @@ html, body {
 
   function on3DUserInteract() {
     if (M3.progCam || M3.camTween) return;
+    M3.needElevFix = false;
     if (M3.mode === 'intro' || M3.mode === 'outro') { M3.mode = 'overview'; M3.intro = null; M3.outro = null; }
     if (M3.mode === 'follow') M3.mode = 'overview';
     if (followCam) { followCam = false; updateCamUi(); }
@@ -4836,8 +4838,18 @@ html, body {
       M3.lastCamApply = 0;
       M3.lastFrameNow = 0;
       M3.runnerProgress = -1;
+      M3.wasNear = false;
+      M3.needElevFix = false;
       map.on('style.load', on3DStyleLoad);
-      map.on('idle', () => { M3.idleSeen = true; clear3DWatchdog(); });
+      map.on('idle', () => {
+        M3.idleSeen = true;
+        clear3DWatchdog();
+        if (M3.needElevFix && M3.ready && viewMode === '3d') {
+          M3.needElevFix = false;
+          // DEM tiles are now loaded: re-apply the camera so MapLibre samples the real terrain elevation at the center
+          try { apply3DCam(); } catch (_) {}
+        }
+      });
       map.on('error', on3DError);
       map.on('dragstart', on3DUserInteract);
       map.on('rotatestart', on3DUserInteract);
@@ -5274,6 +5286,7 @@ html, body {
     if (instant) {
       Object.assign(M3.cam, ov, { init: true });
       apply3DCam();
+      M3.needElevFix = true;
     } else {
       ease3DTo(ov, 650);
     }
@@ -5451,7 +5464,10 @@ html, body {
       if (near) {
         M3.slowCount = Math.max(0, M3.slowCount - 1);
         if (!wasInit) apply3DCam();
+        if (!M3.wasNear) M3.needElevFix = true;
+        M3.wasNear = true;
       } else {
+        M3.wasNear = false;
         // software / low-end renderers: if camera frames take long, apply the camera less often
         if (realGap > 0.35) M3.slowCount++; else M3.slowCount = Math.max(0, M3.slowCount - 1);
         if (!M3.lite && M3.slowCount >= 4) {
@@ -5630,8 +5646,15 @@ html, body {
       }
     };
     try {
-      if (exp3DMap.isStyleLoaded && exp3DMap.isStyleLoaded()) setTimeout(onReady, 400);
-      else exp3DMap.once('style.load', () => setTimeout(onReady, 450));
+      if (exp3DMap.isStyleLoaded && exp3DMap.isStyleLoaded()) {
+        exp3DMap.once('idle', onReady);
+        setTimeout(onReady, 3000);
+      } else {
+        exp3DMap.once('style.load', () => {
+          exp3DMap.once('idle', onReady);
+          setTimeout(onReady, 3500);
+        });
+      }
     } catch (_) { exp3DFallbackTo2D(st, canvas, ctx); }
   }
 
