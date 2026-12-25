@@ -1447,6 +1447,8 @@ html, body {
         <div class="theme-grid" id="themeGrid"></div>
         <div class="pane-title">사진 노출 시간 <span class="pane-hint">자동 팝업 카드 유지 시간</span></div>
         <div class="chip-row" id="photoMsRow"></div>
+        <div class="pane-title">카메라 시점 <span class="pane-hint">재생할 때 카메라가 주자를 쫓는 방식</span></div>
+        <div class="chip-row" id="camStyleRow"></div>
         <div class="pane-title">3D 지형 입체감 <span class="pane-hint">3D 모드에서 산·언덕 높이</span></div>
         <div class="chip-row" id="terrainExagRow"></div>
         <div class="pane-title">하이라이트 핀</div>
@@ -1567,6 +1569,7 @@ html, body {
   const map3dExportEl = document.getElementById('map3dExport');
   const btn3D = document.getElementById('btn3D');
   const terrainExagRow = document.getElementById('terrainExagRow');
+  const camStyleRow = document.getElementById('camStyleRow');
 
   // Photo UI refs
   const btnPhoto = document.getElementById('btnPhoto');
@@ -1793,17 +1796,33 @@ html, body {
   let savedViewMode = '3d';
   try { if (localStorage.getItem('gpx_view_mode') === '2d') savedViewMode = '2d'; } catch (_) {}
 
+  // 카메라 시점: 'drone' 부드러운 드론 | 'fixed' 시점 고정(북쪽 기준) | 'overview' 전체 조망
+  const CAM_STYLES = ['drone', 'fixed', 'overview'];
+  const CAM_STYLE_META = {
+    drone: { label: '부드러운 드론', toast: '카메라 시점 · 부드러운 드론' },
+    fixed: { label: '시점 고정', toast: '카메라 시점 · 시점 고정(회전 없음)' },
+    overview: { label: '전체 조망', toast: '카메라 시점 · 전체 조망' }
+  };
+  let camStyle = 'drone';
+  try {
+    const v = localStorage.getItem('gpx_cam_style');
+    if (CAM_STYLES.includes(v)) camStyle = v;
+  } catch (_) {}
+
   const M3 = {
     map: null, ready: false, failed: false, watchdog: null, idleSeen: false, errCount: 0,
     progCam: false, mode: 'overview', // 'overview' | 'follow' | 'intro' | 'outro'
     intro: null, outro: null,
-    cam: { lat: 35.311, lon: 128.976, zoom: 14.5, pitch: 58, bearing: -18, init: false },
-    followZoom: 15.0,
+    cam: { lat: 35.311, lon: 128.976, zoom: 14.35, pitch: 52, bearing: -18, init: false },
+    followZoom: 14.35, styleT0: 0,
     ghostRef: null, themeId: null, lastProgressSent: -1, lastRouteTs: 0,
     needElevFix: false, wasNear: false,
     markers: { runner: null, stops: [], photos: new Map(), moments: new Map(), highlights: [], preview: null }
   };
   let exp3DMap = null;
+  let exp3DCam = null;
+  let exp3DLast = 0;
+  let exp3DH = 720;
 
   // --- Helpers ---
   let toastTimer = null;
@@ -1830,6 +1849,78 @@ html, body {
     const x = Math.cos(lat1 * toRad) * Math.sin(lat2 * toRad) -
               Math.sin(lat1 * toRad) * Math.cos(lat2 * toRad) * Math.cos((lon2 - lon1) * toRad);
     return Math.atan2(y, x); // radians from north clockwise
+  }
+
+  // Shortest-path interpolation between two headings in radians
+  function lerpAngleRad(a, b, u) {
+    const d = Math.atan2(Math.sin(b - a), Math.cos(b - a));
+    return a + d * u;
+  }
+
+  // --- Smoothed path headings (radians, clockwise from north) ---
+  // pts[i].bearing     : raw 1-point heading (kept as-is)
+  // pts[i].bearingSoft : lightly smoothed (~15m window) heading for the runner arrow
+  // pts[i].bearingCam  : long distance-windowed heading (≈90m behind ~130m ahead, tapered
+  //                      circular vector mean) used by the 3D camera, so GPS jitter and tight
+  //                      corners never whip the view. Falls back to shorter windows / raw
+  //                      heading at track start·end and at hairpins where vectors cancel.
+  function computePathBearings(pts) {
+    const n = pts ? pts.length : 0;
+    if (!n) return;
+    for (let i = 0; i < n; i++) {
+      const a = pts[Math.max(0, i - 1)];
+      const b = pts[Math.min(n - 1, i + 1)];
+      pts[i].bearing = calcBearing(a.lat, a.lon, b.lat, b.lon);
+    }
+    if (n < 4) {
+      for (let i = 0; i < n; i++) { pts[i].bearingSoft = pts[i].bearing; pts[i].bearingCam = pts[i].bearing; }
+      return;
+    }
+    const segB = new Float64Array(n - 1);
+    const segLen = new Float64Array(n - 1);
+    const segMid = new Float64Array(n - 1);
+    for (let i = 0; i < n - 1; i++) {
+      const d = haversine(pts[i].lat, pts[i].lon, pts[i + 1].lat, pts[i + 1].lon);
+      segLen[i] = d < 250 ? d : 0;
+      segMid[i] = (pts[i].dist + pts[i + 1].dist) / 2;
+      segB[i] = segLen[i] > 0.05 ? calcBearing(pts[i].lat, pts[i].lon, pts[i + 1].lat, pts[i + 1].lon) : NaN;
+    }
+    const makeScanner = (behind, ahead) => {
+      let i0 = 0;
+      let prev = -Infinity;
+      return (centerDist) => {
+        if (centerDist < prev) i0 = 0; // non-monotonic distance: rescan
+        prev = centerDist;
+        while (i0 < n - 1 && segMid[i0] < centerDist - behind) i0++;
+        let sx = 0, sy = 0, wsum = 0;
+        for (let i = i0; i < n - 1; i++) {
+          const m = segMid[i];
+          if (m > centerDist + ahead) break;
+          const b = segB[i];
+          if (!Number.isFinite(b)) continue;
+          const t = (m - centerDist) / (m < centerDist ? Math.max(1, behind) : Math.max(1, ahead));
+          const w = segLen[i] * (1 - 0.55 * t * t); // taper toward window edges
+          sx += Math.cos(b) * w; sy += Math.sin(b) * w; wsum += w;
+        }
+        if (wsum <= 0) return NaN;
+        if (Math.hypot(sx, sy) / wsum < 0.2) return NaN; // hairpin / U-turn: headings cancel
+        return Math.atan2(sy, sx);
+      };
+    };
+    const scanSoft = makeScanner(8, 12);
+    const scanLong = makeScanner(90, 130);
+    const scanMid = makeScanner(30, 45);
+    for (let i = 0; i < n; i++) {
+      const d = pts[i].dist;
+      const raw = pts[i].bearing;
+      let soft = scanSoft(d);
+      if (!Number.isFinite(soft)) soft = raw;
+      let cam = scanLong(d);
+      if (!Number.isFinite(cam)) cam = scanMid(d);
+      if (!Number.isFinite(cam)) cam = soft;
+      pts[i].bearingSoft = soft;
+      pts[i].bearingCam = cam;
+    }
   }
 
   function fmtElapsed(sec, showHourAlways = false) {
@@ -2095,12 +2186,8 @@ html, body {
       startLabel = `${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,'0')}.${String(d.getDate()).padStart(2,'0')} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')} 출발`;
     }
 
-    // Bearing
-    for (let i = 0; i < pts.length; i++) {
-      const a = pts[Math.max(0, i - 1)];
-      const b = pts[Math.min(pts.length - 1, i + 1)];
-      pts[i].bearing = calcBearing(a.lat, a.lon, b.lat, b.lon);
-    }
+    // Bearing (raw + short/long smoothed headings for marker & camera)
+    computePathBearings(pts);
 
     return {
       title,
@@ -2273,11 +2360,7 @@ html, body {
       if (p.hr !== null && p.hr > 30 && p.hr < 240) { hrSum += p.hr; hrCnt++; }
       if (p.cad !== null && p.cad > 60 && p.cad < 250) { cadSum += p.cad; cadCnt++; }
     }
-    for (let i = 0; i < out.length; i++) {
-      const a2 = out[Math.max(0, i - 1)];
-      const b2 = out[Math.min(out.length - 1, i + 1)];
-      out[i].bearing = calcBearing(a2.lat, a2.lon, b2.lat, b2.lon);
-    }
+    computePathBearings(out);
     const totalDist = out[out.length - 1].dist;
     const totalTime = out[out.length - 1].t;
     const validPaces = out.map(p => p.pace).filter(v => Number.isFinite(v)).sort((x, y) => x - y);
@@ -2453,7 +2536,10 @@ html, body {
       pace: a.pace + (b.pace - a.pace) * u,
       hr: (a.hr !== null && b.hr !== null) ? a.hr + (b.hr - a.hr) * u : a.hr,
       cad: (a.cad !== null && b.cad !== null) ? a.cad + (b.cad - a.cad) * u : a.cad,
-      bearing: a.bearing
+      bearing: Number.isFinite(a.bearingSoft) ? a.bearingSoft : a.bearing,
+      bearingCam: lerpAngleRad(
+        Number.isFinite(a.bearingCam) ? a.bearingCam : a.bearing,
+        Number.isFinite(b.bearingCam) ? b.bearingCam : b.bearing, u)
     };
   }
 
@@ -2470,7 +2556,7 @@ html, body {
     seekSlider.value = String(Math.round(p * 1000));
     if (momentPos) momentPos.textContent = `현재 위치 ${(pt.dist / 1000).toFixed(2)} km · ${fmtElapsed(pt.t, track.totalTime >= 3600)}`;
 
-    if (followCam && p < 0.995) {
+    if (followCam && camStyle !== 'overview' && p < 0.995) {
       const z = Math.min(16.2, Math.max(14.8, targetZoom));
       const pWorld = latLonToWorld(pt.lat, pt.lon, camZoom);
       // Slight vertical offset so runner sits comfortably in middle clear area
@@ -4857,7 +4943,7 @@ html, body {
       map.on('zoom', () => {
         if (M3.progCam || M3.camTween) return;
         if (M3.mode === 'follow') {
-          M3.followZoom = clampNum(map.getZoom(), 11.5, 18);
+          M3.followZoom = clampNum(map.getZoom(), 11.8, 17.4);
           M3.cam.zoom = M3.followZoom;
         }
       });
@@ -4920,7 +5006,7 @@ html, body {
 
   function sync2DCamFromState() {
     if (!track) return;
-    if (followCam && progress < 0.995) {
+    if (followCam && camStyle !== 'overview' && progress < 0.995) {
       const pt = getPointAtProgress(progress);
       if (pt) {
         const z = clampNum(Number(targetZoom) || 15.2, 14.5, 16.4);
@@ -4951,7 +5037,7 @@ html, body {
       update3DButton();
       try { M3.map.resize(); } catch (_) {}
       if (M3.ready) {
-        if (followCam && playing && progress < 0.995) {
+        if (followCam && playing && progress < 0.995 && camStyle !== 'overview') {
           start3DFollowFromNow();
         } else {
           M3.mode = 'overview';
@@ -5203,34 +5289,84 @@ html, body {
   }
 
   // --- 3D drone camera --------------------------------------------------
-  function computeFollow3D(p, zoom, pitch, aheadM) {
+  // Follow framing per 카메라 시점. Calm, pulled-back defaults so turns read as gentle pans.
+  const CAM3D_TUNING = {
+    drone: { pitch: 52, zoom: 14.35, ahead: 10 },
+    fixed: { pitch: 50, zoom: 14.4, ahead: 0, bearing: -18 },
+    overviewBearing: -18,
+    // Exponential time constants (s), hard angular-velocity cap (deg/s), bearing deadzone (deg)
+    play:   { posTau: 0.30, rotTau: 1.05, zoomTau: 0.75, pitchTau: 0.85, maxAng: 20, deadzone: 2.5 },
+    idle:   { posTau: 0.12, rotTau: 0.32, zoomTau: 0.35, pitchTau: 0.40, maxAng: 150, deadzone: 0.4 },
+    tween:  { posTau: 0.10, rotTau: 0.18, zoomTau: 0.18, pitchTau: 0.18, maxAng: 160, deadzone: 0 },
+    switch: { posTau: 0.34, rotTau: 0.55, zoomTau: 0.55, pitchTau: 0.60, maxAng: 60, deadzone: 0.6, dur: 1600 }
+  };
+
+  function computeFollow3D(p, zoom, pitch, aheadM, style) {
     if (!track) return null;
     const cur = getPointAtProgress(p);
     if (!cur) return null;
-    const rad = cur.bearing || 0;
-    const ahead = typeof aheadM === 'number' ? aheadM : 14;
+    const mode = style || camStyle;
+    const k = mode === 'fixed' ? CAM3D_TUNING.fixed : CAM3D_TUNING.drone;
+    const pathRad = Number.isFinite(cur.bearingCam) ? cur.bearingCam : (cur.bearing || 0);
+    const bearing = mode === 'fixed' ? k.bearing : pathRad * 180 / Math.PI;
+    const ahead = typeof aheadM === 'number' ? aheadM : k.ahead;
+    const rad = bearing * Math.PI / 180;
     const dLat = (ahead * Math.cos(rad)) / 111320;
     const dLon = (ahead * Math.sin(rad)) / (111320 * Math.cos(cur.lat * Math.PI / 180));
     return {
       lat: cur.lat + dLat,
       lon: cur.lon + dLon,
-      zoom: zoom,
-      pitch: typeof pitch === 'number' ? pitch : 60,
-      bearing: rad * 180 / Math.PI
+      zoom: typeof zoom === 'number' ? zoom : k.zoom,
+      pitch: typeof pitch === 'number' ? pitch : k.pitch,
+      bearing: bearing
     };
   }
 
-  function overviewCamera3D(bearing) {
-    if (!track || !M3.map) return null;
+  // Camera target for the selected 카메라 시점 (drone / fixed / overview)
+  function computeDesired3D(p, zoom) {
+    if (!track) return null;
+    if (camStyle === 'overview') return overviewCamera3D(CAM3D_TUNING.overviewBearing);
+    const k = camStyle === 'fixed' ? CAM3D_TUNING.fixed : CAM3D_TUNING.drone;
+    const z = typeof zoom === 'number' ? zoom : clampNum(M3.followZoom || k.zoom, 11.8, 17.4);
+    return computeFollow3D(p, z, k.pitch, k.ahead, camStyle);
+  }
+
+  // Silky drone damping: exponential position/zoom/pitch chase; bearing with a small deadzone,
+  // a gentle time constant and a HARD angular-velocity cap so hairpins and 20x~80x playback
+  // pan slowly and gracefully instead of snapping.
+  function damp3DCamera(cam, desired, dt, tune) {
+    if (!(dt > 0)) return;
+    const kp = 1 - Math.exp(-dt / tune.posTau);
+    cam.lat += (desired.lat - cam.lat) * kp;
+    cam.lon += (desired.lon - cam.lon) * kp;
+    cam.zoom += (desired.zoom - cam.zoom) * (1 - Math.exp(-dt / tune.zoomTau));
+    cam.pitch += (desired.pitch - cam.pitch) * (1 - Math.exp(-dt / tune.pitchTau));
+    const dB = normAngle180(desired.bearing - cam.bearing);
+    const ad = Math.abs(dB);
+    if (ad > tune.deadzone) {
+      const eff = dB - Math.sign(dB) * tune.deadzone;
+      let step = eff * (1 - Math.exp(-dt / tune.rotTau));
+      const maxStep = tune.maxAng * dt;
+      if (Math.abs(step) > maxStep) step = Math.sign(step) * maxStep;
+      cam.bearing += step;
+    }
+    cam.bearing = normAngle180(cam.bearing);
+  }
+
+  function overviewCamera3D(bearing, mapInst, heightPx) {
+    if (!track) return null;
+    const map = mapInst || M3.map;
+    if (!map) return null;
     const b = track.bounds;
-    const padTop = Math.min(250, viewH * 0.28) + 8;
-    const padBot = Math.min(235, viewH * 0.26) + 8;
+    const H = heightPx || viewH;
+    const padTop = Math.min(250, H * 0.28) + 8;
+    const padBot = Math.min(235, H * 0.26) + 8;
     const padX = 56;
     const brg = typeof bearing === 'number' ? bearing : -18;
     const pitch = 54;
     let cam = null;
     try {
-      cam = M3.map.cameraForBounds([[b.minLon, b.minLat], [b.maxLon, b.maxLat]], {
+      cam = map.cameraForBounds([[b.minLon, b.minLat], [b.maxLon, b.maxLat]], {
         padding: { top: padTop, bottom: padBot, left: padX, right: padX },
         bearing: brg,
         maxZoom: 16.4
@@ -5302,20 +5438,29 @@ html, body {
       M3.cam.zoom = M3.map.getZoom(); M3.cam.pitch = M3.map.getPitch(); M3.cam.bearing = M3.map.getBearing();
       M3.cam.init = true;
     }
-    M3.followZoom = clampNum(M3.followZoom || 15, 12.5, 17.5);
+    const k = camStyle === 'fixed' ? CAM3D_TUNING.fixed : CAM3D_TUNING.drone;
+    M3.followZoom = clampNum(M3.followZoom || k.zoom, 11.8, 17.4);
+    M3.styleT0 = performance.now(); // relaxed glide for ~1.6s while settling into the follow framing
   }
 
   function start3DIntro() {
     if (!M3.map || !M3.ready || !track) return;
-    const ov = overviewCamera3D(-24);
-    const B = computeFollow3D(progress, 15.0, 60, 14);
+    if (camStyle === 'overview') {
+      M3.intro = null; M3.mode = 'overview';
+      fit3DOverview(false);
+      return;
+    }
+    const k = camStyle === 'fixed' ? CAM3D_TUNING.fixed : CAM3D_TUNING.drone;
+    const ov = overviewCamera3D(CAM3D_TUNING.overviewBearing);
+    const B = computeDesired3D(progress, k.zoom);
     if (!ov || !B) return;
-    M3.followZoom = 15.0;
+    M3.followZoom = k.zoom;
     M3.mode = 'intro';
     M3.outro = null;
-    const A = { lat: ov.lat, lon: ov.lon, zoom: ov.zoom, pitch: 52, bearing: -24 };
+    const A = { lat: ov.lat, lon: ov.lon, zoom: ov.zoom, pitch: 52, bearing: CAM3D_TUNING.overviewBearing };
     const dB = normAngle180(B.bearing - A.bearing);
-    M3.intro = { t0: performance.now(), dur: 3.2, from: A, toBearing: A.bearing + dB, toPitch: B.pitch, toZoom: B.zoom };
+    const dur = clampNum(3.4 + Math.abs(dB) / 45, 3.4, 6.5); // bigger swing -> slower, calmer orbit
+    M3.intro = { t0: performance.now(), dur, from: A, toBearing: A.bearing + dB, toPitch: B.pitch, toZoom: B.zoom };
     Object.assign(M3.cam, A, { init: true });
     apply3DCam();
   }
@@ -5340,6 +5485,12 @@ html, body {
 
   function on3DStartPlaying() {
     if (viewMode !== '3d' || !M3.ready) return;
+    if (!followCam) return; // the user chose 전체 보기: keep the whole course framed
+    if (camStyle === 'overview') {
+      M3.intro = null; M3.mode = 'overview';
+      if (progress < 0.02) fit3DOverview(false);
+      return;
+    }
     if (progress < 0.02) start3DIntro();
     else start3DFollowFromNow();
   }
@@ -5347,15 +5498,17 @@ html, body {
   function on3DScrub() {
     if (viewMode !== '3d' || !M3.ready) return;
     if (!followCam) return;
+    if (camStyle === 'overview') return; // whole-route framing stays put while scrubbing
     if (M3.mode === 'overview') start3DFollowFromNow();
     else if (M3.mode === 'outro') { M3.outro = null; M3.mode = 'follow'; }
+    M3.styleT0 = 0; // paused scrubbing uses prompt idle tuning, never gets stuck
   }
 
   function zoom3D(delta) {
     if (!M3.map || !M3.ready) return;
     if (M3.mode === 'follow' || M3.mode === 'intro') {
       if (M3.mode === 'intro') { M3.intro = null; M3.mode = 'follow'; }
-      M3.followZoom = clampNum((M3.followZoom || 15) + delta, 11.5, 18);
+      M3.followZoom = clampNum((M3.followZoom || 14.35) + delta, 11.8, 17.4);
     } else {
       if (M3.mode === 'outro') { M3.outro = null; M3.mode = 'overview'; }
       const c = M3.map.getCenter();
@@ -5407,28 +5560,31 @@ html, body {
     }
     if (M3.mode === 'follow' && track && progress >= 0.999 && !finishDismissed) start3DOutro();
 
+    const T = CAM3D_TUNING;
+    const inTween = (M3.mode === 'intro' && !!M3.intro) || (M3.mode === 'outro' && !!M3.outro);
+    const switching = !inTween && (now - (M3.styleT0 || 0)) < T.switch.dur;
+    const tune = inTween ? T.tween : (switching ? T.switch : (playing ? T.play : T.idle));
+
     let desired = null;
-    let bearingIsAbsolute = false;
     if (M3.mode === 'intro' && M3.intro && track) {
       const el = (now - M3.intro.t0) / 1000;
       const u = clampNum(el / M3.intro.dur, 0, 1);
-      const e = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
+      const e = u * u * u * (u * (u * 6 - 15) + 10); // smootherstep: gentle start & stop
       const A = M3.intro.from;
-      const B = computeFollow3D(progress, M3.intro.toZoom, M3.intro.toPitch, 14);
+      const B = computeDesired3D(progress, M3.intro.toZoom);
       if (!B) { M3.mode = 'follow'; M3.intro = null; }
       else {
-        M3.intro.toBearing = M3.intro.from.bearing + normAngle180(B.bearing - M3.intro.from.bearing);
         desired = {
           lat: A.lat + (B.lat - A.lat) * e,
           lon: A.lon + (B.lon - A.lon) * e,
           zoom: A.zoom + (M3.intro.toZoom - A.zoom) * e,
           pitch: A.pitch + (M3.intro.toPitch - A.pitch) * e,
-          bearing: M3.intro.toBearing
+          bearing: A.bearing + (M3.intro.toBearing - A.bearing) * e
         };
         if (u >= 1) { M3.mode = 'follow'; M3.intro = null; }
       }
     } else if (M3.mode === 'follow' && track) {
-      desired = computeFollow3D(progress, M3.followZoom, 60, 14);
+      desired = computeDesired3D(progress, M3.followZoom);
     } else if (M3.mode === 'outro' && M3.outro && track) {
       const el = (now - M3.outro.t0) / 1000;
       const u = clampNum(el / M3.outro.blend, 0, 1);
@@ -5448,19 +5604,14 @@ html, body {
 
     if (desired) {
       const camDt = Math.max(0.008, Math.min(0.35, realGap || dt));
-      const k = 1 - Math.pow(0.001, camDt);
       const c = M3.cam;
       const wasInit = !!c.init;
       if (!c.init) { Object.assign(c, desired, { init: true }); }
-      c.lat += (desired.lat - c.lat) * k * 0.65;
-      c.lon += (desired.lon - c.lon) * k * 0.65;
-      c.zoom += (desired.zoom - c.zoom) * k * 0.7;
-      c.pitch += (desired.pitch - c.pitch) * k * 0.55;
-      const dB = normAngle180(desired.bearing - c.bearing);
-      c.bearing += dB * k * 0.42;
+      damp3DCamera(c, desired, camDt, tune);
+      const bErr = Math.abs(normAngle180(desired.bearing - c.bearing));
       const near = Math.abs(desired.lat - c.lat) < 2e-7 && Math.abs(desired.lon - c.lon) < 2e-7 &&
         Math.abs(desired.zoom - c.zoom) < 0.003 && Math.abs(desired.pitch - c.pitch) < 0.03 &&
-        Math.abs(normAngle180(desired.bearing - c.bearing)) < 0.06;
+        bErr <= tune.deadzone + 0.05;
       if (near) {
         M3.slowCount = Math.max(0, M3.slowCount - 1);
         if (!wasInit) apply3DCam();
@@ -5517,24 +5668,72 @@ html, body {
     }
   }
 
+  // --- 카메라 시점 UI (✨ 시트) -------------------------------------------
+  function updateCamStyleUi() {
+    if (!camStyleRow) return;
+    camStyleRow.querySelectorAll('.opt-chip').forEach(b => {
+      const on = b.dataset.cam === camStyle;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  }
+  function buildCamStyleRow() {
+    if (!camStyleRow) return;
+    camStyleRow.textContent = '';
+    for (const id of CAM_STYLES) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'opt-chip';
+      b.dataset.cam = id;
+      b.textContent = CAM_STYLE_META[id].label;
+      b.addEventListener('click', () => applyCamStyle(id));
+      camStyleRow.appendChild(b);
+    }
+    updateCamStyleUi();
+  }
+  function applyCamStyle(id) {
+    if (!CAM_STYLES.includes(id)) return;
+    if (id === camStyle) return;
+    camStyle = id;
+    try { localStorage.setItem('gpx_cam_style', id); } catch (_) {}
+    updateCamStyleUi();
+    M3.styleT0 = performance.now();
+    M3.intro = null; M3.outro = null;
+    if (viewMode === '3d' && M3.map && M3.ready) {
+      if (camStyle === 'overview' || !followCam) {
+        M3.mode = 'overview';
+        fit3DOverview(false);
+      } else {
+        start3DFollowFromNow();
+      }
+    } else if (track) {
+      if (camStyle === 'overview' && followCam) fitBounds(false);
+      else if (followCam) updateHud(progress);
+    }
+    showToast(CAM_STYLE_META[id].toast);
+  }
+
   // --- 3D HD WebM export (secondary MapLibre map composited with the HUD) ---
   function destroyExport3DMap() {
     if (exp3DMap) {
       try { exp3DMap.remove(); } catch (_) {}
       exp3DMap = null;
     }
+    exp3DCam = null; exp3DLast = 0;
   }
 
   function createExport3DMap(W, H) {
     if (!window.maplibregl || !map3dExportEl) return null;
     map3dExportEl.style.width = `${W}px`;
     map3dExportEl.style.height = `${H}px`;
+    exp3DH = H;
+    exp3DCam = null; exp3DLast = 0;
     try {
       return new window.maplibregl.Map({
         container: map3dExportEl,
         style: build3DStyle(),
         center: [M3.cam.lon, M3.cam.lat],
-        zoom: 14.2, pitch: 58, bearing: 0,
+        zoom: 14.35, pitch: 52, bearing: CAM3D_TUNING.overviewBearing,
         maxPitch: 78, minZoom: 8, maxZoom: 19,
         attributionControl: false, interactive: false,
         antialias: true,
@@ -5546,11 +5745,25 @@ html, body {
     }
   }
 
-  function jumpExport3DCam(p) {
+  // Same camera model & damping as the on-screen 3D view, so exported clips match the
+  // selected 카메라 시점 and stay just as smooth.
+  function jumpExport3DCam(p, snap) {
     const map = exp3DMap;
     if (!map || !track) return;
-    const cam = computeFollow3D(p, 14.35, 56, 12);
-    if (!cam) return;
+    const k = camStyle === 'fixed' ? CAM3D_TUNING.fixed : CAM3D_TUNING.drone;
+    const desired = camStyle === 'overview'
+      ? overviewCamera3D(CAM3D_TUNING.overviewBearing, map, exp3DH)
+      : computeDesired3D(p, k.zoom);
+    if (!desired) return;
+    const now = performance.now();
+    if (!exp3DCam || snap) {
+      exp3DCam = Object.assign({}, desired);
+    } else {
+      const dt = clampNum((now - (exp3DLast || now)) / 1000, 0.001, 0.2);
+      damp3DCamera(exp3DCam, desired, dt, CAM3D_TUNING.play);
+    }
+    exp3DLast = now;
+    const cam = exp3DCam;
     try { map.jumpTo({ center: [cam.lon, cam.lat], zoom: cam.zoom, pitch: cam.pitch, bearing: cam.bearing }); } catch (_) {}
   }
 
@@ -5558,7 +5771,7 @@ html, body {
     const map = exp3DMap;
     if (!map || !track) { const err = new Error('no 3d export map'); err.taint = true; throw err; }
     const k = H / 720;
-    jumpExport3DCam(p);
+    jumpExport3DCam(p, p < 0.004);
     try {
       const played = map.getSource('route-played');
       if (played) played.setData(playedRouteGeoJSON(p));
@@ -6057,9 +6270,9 @@ html, body {
     followCam = !followCam;
     updateCamUi();
     if (viewMode === '3d') {
-      if (!followCam) fit3DOverview(false);
+      if (!followCam || camStyle === 'overview') fit3DOverview(false);
       else start3DFollowFromNow();
-    } else if (!followCam) fitBounds(false);
+    } else if (!followCam || camStyle === 'overview') fitBounds(false);
     else updateHud(progress);
   }
   btnCam.addEventListener('click', toggleFollow);
@@ -6086,6 +6299,7 @@ html, body {
     followCam = true;
     updateCamUi();
     targetZoom = Math.min(15.8, Math.max(14.8, targetZoom));
+    if (camStyle === 'overview') fitBounds(false);
     updateHud(0);
     drawChart();
     if (bgm.url) { try { bgmAudio.currentTime = 0; } catch (_) {} }
@@ -6274,7 +6488,7 @@ html, body {
         try { M3.map.resize(); } catch (_) {}
         if (M3.ready && M3.mode === 'overview' && track) fit3DOverview(true);
       }
-      if (track && !followCam) fitBounds(true);
+      if (track && (!followCam || camStyle === 'overview')) fitBounds(true);
     } catch (_) {}
     drawChart();
   }
@@ -6300,13 +6514,14 @@ html, body {
       if (progress >= 1) setPlaying(false);
     }
 
-    // Smooth camera interpolation
-    const ease = 1 - Math.pow(0.001, dt);
+    // Smooth camera interpolation: calmer while playing, prompt when scrubbing while paused
     if (!draggingMap) {
-      camLat += (targetLat - camLat) * ease * 0.65;
-      camLon += (targetLon - camLon) * ease * 0.65;
+      const kPos = 1 - Math.exp(-dt / (playing ? 0.32 : 0.14));
+      camLat += (targetLat - camLat) * kPos;
+      camLon += (targetLon - camLon) * kPos;
     }
-    camZoom += (targetZoom - camZoom) * ease * 0.7;
+    const kZoom = 1 - Math.exp(-dt / (playing ? 0.5 : 0.22));
+    camZoom += (targetZoom - camZoom) * kZoom;
 
     if (viewMode === '3d') {
       update3DFrame(now, dt);
@@ -6324,6 +6539,7 @@ html, body {
   buildEmojiRow();
   buildExpRows();
   buildTerrainExagRow();
+  buildCamStyleRow();
   update3DButton();
   photoPop.style.setProperty('--pop-ms', `${popupMs}ms`);
   applyTheme(savedThemeId, false);
@@ -6399,6 +6615,7 @@ html, body {
           runner: !!M3.markers.runner
         },
         intro: !!M3.intro, outro: !!M3.outro, export3D: !!exp3DMap, lite: !!M3.lite,
+        camStyle, followZoom: M3.followZoom,
         dom: { map3dShown: map3dEl.classList.contains('show'), canvasHidden: mapCanvas.classList.contains('hidden2d') }
       };
     },
@@ -6412,7 +6629,7 @@ html, body {
       plusOpen, exportSupported: exportSupported(), exporting: !!exportState,
       hlBannerShown: hlBanner.classList.contains('show'),
       momentPopShown: momentPop.classList.contains('show'),
-      viewMode, terrainExag
+      viewMode, terrainExag, camStyle
     })
   });
 })();
