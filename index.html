@@ -5615,10 +5615,7 @@ html, body {
     const gate = setTimeout(() => {
       if (!settled && exportState === st && !st.cancelled) { settled = true; exp3DFallbackTo2D(st, canvas, ctx); }
     }, 7000);
-    const onReady = () => {
-      if (settled || exportState !== st || st.cancelled) return;
-      settled = true;
-      clearTimeout(gate);
+    const arm = () => {
       try {
         exp3DMap.setTerrain({ source: 'terrain', exaggeration: terrainExag });
         try { exp3DMap.setSky(map3DSky()); } catch (_) {}
@@ -5626,8 +5623,18 @@ html, body {
         if (ghost) ghost.setData(routeLineGeoJSON(track));
         const played = exp3DMap.getSource('route-played');
         if (played) played.setData(playedRouteGeoJSON(0.001));
+        // jump to the first follow camera BEFORE waiting for idle so its tiles are loaded for frame 1
         jumpExport3DCam(0.001);
         exp3DMap.redraw();
+      } catch (_) {}
+      exp3DMap.once('idle', onReady);
+      setTimeout(onReady, 3500);
+    };
+    const onReady = () => {
+      if (settled || exportState !== st || st.cancelled) return;
+      settled = true;
+      clearTimeout(gate);
+      try {
         ctx.fillStyle = theme.bg || '#0b0f14';
         ctx.fillRect(0, 0, W, H);
         let ok = false;
@@ -5646,15 +5653,8 @@ html, body {
       }
     };
     try {
-      if (exp3DMap.isStyleLoaded && exp3DMap.isStyleLoaded()) {
-        exp3DMap.once('idle', onReady);
-        setTimeout(onReady, 3000);
-      } else {
-        exp3DMap.once('style.load', () => {
-          exp3DMap.once('idle', onReady);
-          setTimeout(onReady, 3500);
-        });
-      }
+      if (exp3DMap.isStyleLoaded && exp3DMap.isStyleLoaded()) arm();
+      else exp3DMap.once('style.load', arm);
     } catch (_) { exp3DFallbackTo2D(st, canvas, ctx); }
   }
 
@@ -6269,11 +6269,13 @@ html, body {
     chartCanvas.height = Math.round(chartH * dpr);
     cctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    if (viewMode === '3d' && M3.map) {
-      try { M3.map.resize(); } catch (_) {}
-      if (M3.ready && M3.mode === 'overview' && track) fit3DOverview(true);
-    }
-    if (track && !followCam) fitBounds(true);
+    try {
+      if (viewMode === '3d' && M3.map) {
+        try { M3.map.resize(); } catch (_) {}
+        if (M3.ready && M3.mode === 'overview' && track) fit3DOverview(true);
+      }
+      if (track && !followCam) fitBounds(true);
+    } catch (_) {}
     drawChart();
   }
   window.addEventListener('resize', resize);
