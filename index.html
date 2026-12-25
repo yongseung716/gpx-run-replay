@@ -3491,7 +3491,7 @@ html, body {
       mctx.font = '700 10.5px Pretendard, -apple-system, sans-serif';
       const tw = mctx.measureText(text).width;
       const w = tw + 18, hgt = 22;
-      const bx = q.x - w / 2, by = q.y - 36;
+      const bx = q.x - w / 2, by = (q.y - 36 >= 172) ? q.y - 36 : q.y + 16;
       mctx.beginPath();
       mctx.arc(q.x, q.y, 4.5, 0, Math.PI * 2);
       mctx.fillStyle = color;
@@ -3723,8 +3723,8 @@ html, body {
   }
 
   function drawExportPhotoCard(ctx, W, H, k, ph, fade) {
-    const cw = 320 * k, ch = 400 * k;
-    const x = W - cw - 46 * k, y = H - ch - 150 * k;
+    const cw = 320 * k, ch = 350 * k;
+    const x = W - cw - 46 * k, y = H - ch - 130 * k;
     ctx.save();
     ctx.globalAlpha = Math.max(0, Math.min(1, fade));
     ctx.shadowColor = 'rgba(0, 0, 0, 0.6)';
@@ -3740,7 +3740,7 @@ html, body {
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
     ctx.stroke();
     // photo (cover crop)
-    const px = x + 10 * k, py = y + 10 * k, pw = cw - 20 * k, phgt = pw * 0.76;
+    const px = x + 10 * k, py = y + 10 * k, pw = cw - 20 * k, phgt = pw * 0.70;
     try {
       const img = ph.img;
       const iw = img.naturalWidth || img.width || 1;
@@ -3883,7 +3883,8 @@ html, body {
         const text = `${icon} ${label}`;
         const tw = ctx.measureText(text).width;
         const pw = tw + 22 * k, phh = 30 * k;
-        const bx = q.x - pw / 2, by = q.y - 46 * k;
+        const bx = q.x - pw / 2;
+        const by = (q.y - 46 * k >= 200 * k) ? q.y - 46 * k : q.y + 20 * k;
         roundRectPath(ctx, bx, by, pw, phh, 15 * k);
         ctx.fillStyle = 'rgba(11, 16, 23, 0.92)'; ctx.fill();
         ctx.lineWidth = 1.8 * k; ctx.strokeStyle = color; ctx.stroke();
@@ -4150,7 +4151,7 @@ html, body {
     canvas.width = res.w;
     canvas.height = res.h;
     const k = res.h / 720;
-    const view = computeFitView(track.bounds, res.w, res.h, 150 * k, 130 * k, 110 * k);
+    const view = computeFitView(track.bounds, res.w, res.h, 215 * k, 140 * k, 110 * k);
     const st = {
       res, view, durMs: durSec * 1000,
       recorder: null, stream: null, raf: null,
