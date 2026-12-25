@@ -5422,7 +5422,8 @@ html, body {
       const e = 1 - Math.pow(1 - u, 3);
       const A = M3.outro.from;
       const B = M3.outro.to;
-      const orbit = Math.max(0, el - M3.outro.blend) * 3.5;
+      const orbitT = Math.max(0, el - M3.outro.blend);
+      const orbit = (M3.lite ? Math.min(1.6, orbitT) : orbitT) * 3.5;
       desired = {
         lat: A.lat + (B.lat - A.lat) * e,
         lon: A.lon + (B.lon - A.lon) * e,
